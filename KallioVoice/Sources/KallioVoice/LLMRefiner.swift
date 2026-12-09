@@ -38,47 +38,24 @@ actor LLMRefiner {
     「名乗り」が与えられたときは、冒頭の挨拶（「お世話になっております。」など）の直後に、その文をそのまま入れる。
     """
 
-    /// チャットの指示文。画面から読んだやり取りは「それ」「こっち」などを補うためだけに使い、話した用件だけを書く。
-    /// Apple のモデルはやり取りを書き写したり、要点に無い答えを作ったりすることがあるので、出力は
-    /// ChatReplyCleaner.accepts で確かめ、だめなら話した文をそのまま使う。
-    static let chatPrompt = """
-    職場のチャットで「私」が送る返信を書く。材料は、画面から読んだやり取り（他の人の発言）と、「私」が話した用件。
-    - 話した用件の内容だけを書く。やり取りは、用件の中の「それ」「こっち」などが何を指すかを補うためだけに使う。
-    - やり取りの文を書き写さない。他の人の発言への答えを、用件に無いのに作らない。
-    - 呼びかけ・挨拶・結び・署名は書かない。です・ます で、短く書く。返信の本文だけを出力する。
-    """
-
     /// 返信元のメールのうち、モデルに渡す長さ（先頭から。返信では新しいメールが先頭に来ることが多い）。
     static let emailSourceLimit = 2500
 
-    /// メール返信・チャット：返信文を作る。onPartial に途中の文を渡す（HUD に流す）。timeout を超えたら nil。
-    /// fromScreen：返信元が画面の文字認識（ボタンの文字や読み違いが混ざる。新しい発言・メールが下に来るので末尾を渡す）。
-    nonisolated func composeReply(source: String?, fromScreen: Bool = false, points: String, chat: Bool = false, intro: String = "",
+    /// メール返信：返信元のメール（使う人が選んだ文。無ければ nil）と話した要点から返信文を作る。
+    /// onPartial に途中の文を渡す（HUD に流す）。timeout を超えたら nil。
+    nonisolated func composeReply(source: String?, points: String, intro: String = "",
                                   timeout: Duration, onPartial: @escaping @Sendable (String) -> Void) async -> (String?, Outcome) {
-        let src = source.map { fromScreen || chat ? String($0.suffix(Self.emailSourceLimit)) : String($0.prefix(Self.emailSourceLimit)) } ?? "なし"
+        let src = source.map { String($0.prefix(Self.emailSourceLimit)) } ?? "なし"
         let introLine = intro.trimmingCharacters(in: .whitespacesAndNewlines)
-        let user: String
-        let system: String
-        if chat {
-            system = Self.chatPrompt
-            user = "やり取り（画面から読んだもの。ボタンやメニューの文字、読み違いが混ざる）:\n\(src)\n\n私が話した用件:\n\(points)\n\n私の返信:"
-        } else {
-            system = Self.emailPrompt
-            let label = fromScreen ? "受け取ったメール（画面から文字認識で読んだもの。ボタン・メニュー・メールアドレス・日時の文字や読み違いが混ざる。返信を書くのはこのメールを受け取った私で、差出人が返信の相手。差出人の名乗りや署名は書き写さない）:"
-                : "返信元のメール:"
-            user = "\(label)\n\(src)\n\n要点:\n\(points)" + (introLine.isEmpty ? "" : "\n\n名乗り:\n\(introLine)")
-        }
+        let system = Self.emailPrompt
+        let user = "返信元のメール:\n\(src)\n\n要点:\n\(points)" + (introLine.isEmpty ? "" : "\n\n名乗り:\n\(introLine)")
         return await withTaskGroup(of: (String?, Outcome).self) { group in
             group.addTask {
                 do {
-                    var out = Self.cleanEmail(Self.clean(try await self.compose(system: system, user: user, onPartial: onPartial)))
-                    if chat {
-                        out = ChatReplyCleaner.clean(out)
-                        guard ChatReplyCleaner.accepts(out, points: points, context: source ?? "") else { return (nil, .rejected) }
-                    }
+                    let out = Self.cleanEmail(Self.clean(try await self.compose(system: system, user: user, onPartial: onPartial)))
                     return out.isEmpty ? (nil, .error) : (out, .used)
                 } catch {
-                    if !Task.isCancelled { AppLog.write("LLM エラー（\(chat ? "チャット" : "メール返信")）: \(error)") }
+                    if !Task.isCancelled { AppLog.write("LLM エラー（メール返信）: \(error)") }
                     return (nil, Task.isCancelled ? .timeout : .error)
                 }
             }

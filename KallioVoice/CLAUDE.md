@@ -103,8 +103,7 @@ KallioVoice/                ← 2026-12-05 に旧名 LocalVoice から改名
     ├── TranscriptionEngine.swift, OverlayHUD.swift
     ├── PostProcessor.swift, PasteHelper.swift, LatencyLogger.swift
     ├── DeleteTracker.swift         # 録音中に Delete で消した文字を、認識の書き換え後も消したままにする
-    ├── ChatReplyCleaner.swift      # チャットで、先頭の呼びかけ・宛先・挨拶と末尾の結びを外す。LLM の返信を使ってよいか確かめる
-    ├── ScreenContext.swift         # 前面の窓の文字認識の行から、返信元（本文・やり取りの列）を取り出す
+    ├── ChatReplyCleaner.swift      # チャットで、先頭の呼びかけ・宛先・挨拶と末尾の結びを外す
     ├── RuleCorrector.swift, NewlineAligner.swift, SelectionReader.swift, PhysicalKeys.swift, MainThread.swift
     ├── CorrectionLearner.swift, CandidateStore.swift, CorrectionPrompt.swift
     ├── CorrectionDetector.swift    # M3
@@ -352,3 +351,10 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
   - **返信に使うモデル**（ユーザーの決定「選べるように。デフォルトは gemma4」）：`replyModel`（既定は Models フォルダの gemma-4 を含む .gguf、無ければ最初の .gguf、無ければ Apple）。清書は `llmModel`（ユーザーの設定は Apple）。.gguf は同時に1つだけ読み、`LLMRefiner` は読み込んだ .gguf の名前が清書・返信それぞれの設定と合うときだけ使う（Gemma を返信のために読んでも、清書は Apple のまま）。別の .gguf なら入れ替える。返信の録音を始めたら読み込む（9.3秒。停止後は最大15秒待つ）。
   - モデルの比べ（架空の5画面、要点は `say -v Kyoko`）：Apple のモデルはメールで差出人の立場で書いた（「株式会社サンプルの山本です」「西中様」、ヘッダーの書き写し、無い日時「2026/12/09（水）11:00」）。立場を明示した指示文にしても直らなかった。チャットは安全だが文脈はほぼ補わない（「こっちで用意します。」のまま）。Gemma 4 は5つとも正しい：Gmail「山本様／いつもお世話になっております。／来週の打ち合わせにつきまして、11日（水）10時でお願いいたします。…」（最初の文字 0.69秒、完成 1.8秒）、Outlook「鈴木様／…12月12日までにご返信いたします。」、Slack「ServiceNowの画面部分は、今日の17時までに共有します。」、Teams「DiscoveryのMIDサーバーはこちらで用意します。」、Discord「違います。TaskGroupはまとめてキャンセルできます。」（チャットは 0.6〜1.0秒）。
   - 実際の Chrome の画面での確認はユーザー待ち（本物のメールやチャットを読み込まないよう、架空の画面だけで試した）。
+- **返信は使う人が選んだ文にだけ返す（2026-12-09、Issue #1。ユーザーの決定「A」）**：上の「返信元を画面の文字認識で読む」はやめた。実機で、画面収録の許可が外れていても何も出さずに返信元なしで作っており、読めたときも窓のどの列を本文としたかを使う人が確かめられなかった（ユーザー「UX がゴミ」）。他のアプリを調べると、Aqua Voice（Deep Context：話し始めに画面を1枚撮るが表記を直すためだけ、既定はオフ、間に合わなければ使わずに入れる。Edit Mode：選んだ文を声の指示で書き換える）も Typeless（アプリごとの口調、Speak to edit：選んだ文を書き換え、質問なら答えをカードに出す）も、画面を読んで返信を代筆する機能は無く、文を作るのは使う人が選んだ文に対してだけだった。Wispr Flow・Superwhisper も文脈は主に名前の表記・口調のため。
+  - メール返信：返信元は録音開始時に選んでいる文だけ（`SelectionReader`、アクセシビリティ → Cmd+C）。録音中の HUD の状態の下に1行で「返信元：選んだ文 N文字「先頭40文字…」」か、橙色で「返信元なし：返信するメールの文を選んでから押すと、それに返信します（このまま話すと要点だけで作ります）」を出す（`showEmailSource`、`HUDModel.note`）。返信のモデルを読み込み中なら「返信のモデルを読み込んでいます…」と出す。
+  - 下書き：できた返信文はすぐ貼らず、HUD に出して（`.review`、頭から見せる）Enter で貼る・Esc でやめる（`review` / `finishReview`、その間だけ Enter・Esc を奪う）。作れなかったときは橙色で理由（時間切れ・モデルで作れなかった）と「話した要点をそのまま貼ります」。返信元が選んだ文なら「返信を書く欄をクリックしてから Enter」と出す。貼る直前に、返信元の文をまだ選んだまま（アクセシビリティで読めて同じ文、または読めないアプリ）なら、前と同じく選択を解除して先頭に入れ、後ろに空行を入れる。メール返信で貼った文はクリップボードに残す（返信欄の外で Enter を押して貼れなかったとき ⌘V で貼れるように）。latency の paste はメール返信では下書きを出した時刻（読む時間を含めない）。
+  - チャット：返信元を読まず、モデルも読み込まない。通常と同じく整えて `ChatReplyCleaner.clean` で呼びかけ・挨拶・結びを外すだけ（画面のやり取りから返信を作る `chatPrompt`・`ChatReplyCleaner.accepts` は消した）。画面の言葉で表記をそろえる（ScreenTerms）は今までどおり。
+  - 消したもの：`ScreenContext`（とその単体テスト）、`ScreenOCR.readFrontWindow`・`readContext`、testfile の `window=`。返信に画面収録の許可は要らなくなった（画面の OCR で語を補う `screenOCR` だけが使う）。
+  - テスト：単体テスト7種合格。テスト音声（`say -v Kyoko`）で、架空の日程調整メールを返信元に「山本さんに。11日の10時でお願いします。資料は前日までに送ります。」→「山本様／いつもお世話になっております。／ご提示いただいた日程のうち、12月11日（水）10時よりお願いしたく存じます。…」（Gemma 4、最初の文字 0.53〜0.65秒、生成 1.8〜1.9秒）、返信元なしで「山本様／お世話になっております。／11日の10時にお願いいたします。…」（停止→下書き 1.2秒）、チャット「田中さん、お疲れ様です。…よろしくお願いします。」→「画面の部分は今日の17時までに共有します。」（停止→貼付 131ms）。開発用に testfile に `review=1`（テスト音声でも下書きを出して待つ）と `kalliovoice://review?ok=1|0`（答える）を足し、HUD の録音中（返信元あり・なし）・下書きの表示と、Esc でやめると何も貼らない・Enter で貼ることを確かめた。実際の Gmail・Outlook で、選んで押す → 返信欄をクリック → Enter の流れはユーザーの確認待ち。
+

@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 呼びかけ・挨拶・結びを外す）。ショートカットで決める。
     enum Mode: String {
         case normal, email, chat
-        /// 録音中に言い直しの清書を先回りしてよいモード（チャットは返信元が読めなければ通常と同じく整えるので含める）。
+        /// 録音中に言い直しの清書を先回りしてよいモード（チャットは通常と同じく整える）。
         var refines: Bool { self != .email }
         /// HUD に出す名前。
         var label: String {
@@ -43,12 +43,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var lastLLMUse = ContinuousClock.now
     var ggufIdleTimer: Timer?
     var ggufWarming = false
-    /// メール返信・チャット：返信元（選んでいた文か、前面の窓の文字）を読むタスクと、返信文を作るタスク。
+    /// メール返信：返信元（選んでいた文）を読むタスクと、返信文を作るタスク。
     var emailSourceTask: Task<SelectionReader.Result?, Never>?
     var composeTask: Task<(String?, LLMRefiner.Outcome), Never>?
     var composeCancelled = false
     /// 返信文を作っている（または、そのためにモデルの読み込みを待っている）間 true。Esc でやめられる。
     var composing = false
+    /// メール返信の下書きを HUD で見せて、Enter（貼る）か Esc（やめる）を待っている間の続き。
+    var reviewContinuation: CheckedContinuation<Bool, Never>?
+    /// 開発用：テスト音声でも下書きを見せて待つ（kalliovoice://testfile?…&review=1、答えは kalliovoice://review?ok=1|0）。
+    var testReview = false
     /// デバッグモードで残した直前の録音のファイル名（debug.log 用）。
     var lastRecordingName: String?
 
@@ -164,11 +168,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         switch action {
         case .escape:
             if phase == .down {
-                // 返信文を作っている間の Esc は、作るのをやめる（何も貼らない）。
-                if composing { composeCancelled = true; composeTask?.cancel() } else { cancel() }
+                // 下書きを見せている間の Esc は貼らずに閉じる。返信文を作っている間の Esc は、作るのをやめる（何も貼らない）。
+                if reviewContinuation != nil { finishReview(false) }
+                else if composing { composeCancelled = true; composeTask?.cancel() } else { cancel() }
             }
         case .enter, .keypadEnter:
-            if phase == .down { stop() }
+            guard phase == .down else { break }
+            if reviewContinuation != nil { finishReview(true) } else { stop() }
         case .delete:
             handleDeleteKey(phase)
         case .normal, .email, .chat:
@@ -186,7 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - 録音
 
-    func start(_ mode: Mode, testFile: URL? = nil, testScreen: URL? = nil, testReply: String? = nil, testWindowImage: URL? = nil) {
+    func start(_ mode: Mode, testFile: URL? = nil, testScreen: URL? = nil, testReply: String? = nil) {
         guard state == .idle else { return }
         guard testFile != nil || permissions.microphone == .granted else {
             AppLog.write("マイクが未許可のため開始しない")
@@ -195,33 +201,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         learner.finish()  // 前回の貼り付けの見張りは、ここまでの直しで締める
         AppLog.write("録音開始 mode=\(mode.rawValue)\(testFile != nil ? " test" : "")")
-        // メール返信・チャット：返信元を読み、返信文を作るモデル（.gguf）を読み込み始める。
-        // 返信元は、メールで文を選んでいればその文、無ければ前面の窓を撮って文字認識した本文の列（チャットはいつも画面）。
-        // 話している間に読み終わる（窓1つで約0.6〜0.8秒）。
+        // メール返信：選んでいる文（返信元のメール）を読み、返信文を作るモデル（.gguf）を読み込み始める。
+        // 返信元は使う人が選んだ文だけ（画面全体を読んで推し量らない）。読めたかどうかは録音中の HUD に出す。
+        // チャットは返信元を読まず、通常と同じく整えてから呼びかけ・挨拶・結びを外す。
         emailSourceTask = nil
-        if mode != .normal {
+        if mode == .email {
             requestGguf(settings.replyModel)
             if let testReply {
                 emailSourceTask = Task { SelectionReader.Result(text: testReply, method: "テスト") }
-            } else if let testWindowImage {
-                emailSourceTask = Task.detached {
-                    guard let img = NSImage(contentsOf: testWindowImage)?.cgImage(forProposedRect: nil, context: nil, hints: nil)
-                    else { return nil }
-                    // テストの画像は Retina（2倍）で撮ったものとする。
-                    let r = await ScreenOCR.readContext(img, widthPoints: CGFloat(img.width) / 2)
-                    AppLog.write(r.summary)
-                    return r.text.isEmpty ? nil : SelectionReader.Result(text: r.text, method: "画面（テスト）")
-                }
             } else if testFile == nil {
-                let front = NSWorkspace.shared.frontmostApplication
-                let pid = front?.processIdentifier ?? 0
-                let bundleID = front?.bundleIdentifier
-                emailSourceTask = Task {
-                    if mode == .email, let selected = await SelectionReader.selectedText() { return selected }
-                    let r = await ScreenOCR.readFrontWindow(pid: pid, bundleID: bundleID)
-                    AppLog.write(r.summary)
-                    return r.text.isEmpty ? nil : SelectionReader.Result(text: r.text, method: "画面")
-                }
+                emailSourceTask = Task { await SelectionReader.selectedText() }
             }
         }
         state = .recording(mode)
@@ -238,6 +227,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hud.show(label: mode.label,
                  mic: testFile != nil ? "" : (AudioDevices.resolve(settings.inputDevice)?.name ?? "なし"),
                  devices: AudioDevices.inputDevices().map(\.name))
+        if mode == .email { showEmailSource() }
         if testFile == nil { playSound(start: true) }
         // テスト音声のときは Enter・Esc を奪わない（ほかのアプリで押した Enter でテストが止まっていた）。
         if testFile == nil { hotkeys.setRecordingKeys(true, delete: true) }

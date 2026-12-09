@@ -1,20 +1,24 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// メール返信で、録音を始めた時点で選んでいる文（返信元のメール）を読む。選んでいなければ、前面の窓を文字認識して読む
-/// （ScreenOCR.readFrontWindow。チャットはいつも画面から）。
+/// メール返信で、録音を始めた時点で選んでいる文（返信元のメール）を読む。選んでいなければ返信元なし
+/// （画面全体を読んで推し量ることはしない。どれに返すかは使う人が選ぶ。2026-12-09）。
 /// まずアクセシビリティで選択範囲の文字を読み、読めないアプリ（Outlook の本文など）では Cmd+C で取ってクリップボードを元に戻す。
 /// パスワード欄では読まない。読んだ文は返信文を作るのにだけ使い、保存もログへの書き出しもしない（件数だけ）。
 @MainActor
 enum SelectionReader {
     struct Result: Sendable {
         var text: String
-        /// 読み方：アクセシビリティ・Cmd+C（選んでいた文）、画面（前面の窓の文字認識）、テスト・画面（テスト）。
+        /// 読み方：アクセシビリティ・Cmd+C（選んでいた文）、テスト。
         var method: String
-        /// 選んでいた文か（貼る前に選択を解除して、選んでいた文を残す）。
+        /// 選んでいた文か（貼る前に、まだ選んだままなら選択を解除して、選んでいた文を残す）。
         var isSelection: Bool { method == "アクセシビリティ" || method == "Cmd+C" }
-        /// 画面の文字認識か（ボタンやメニューの文字、読み違いが混ざる）。
-        var isScreen: Bool { method.hasPrefix("画面") }
+        /// HUD に出す短い抜き出し（先頭から。改行は空白に）。
+        func snippet(_ n: Int = 40) -> String {
+            let flat = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty }.joined(separator: " ")
+            return flat.count > n ? String(flat.prefix(n)) + "…" : flat
+        }
     }
 
     static func selectedText() async -> Result? {
@@ -28,7 +32,8 @@ enum SelectionReader {
         return nil
     }
 
-    private static func axSelectedText() -> String? {
+    /// 今の入力先で選んでいる文（アクセシビリティで読めるときだけ）。
+    static func axSelectedText() -> String? {
         var ref: CFTypeRef?
         guard AXUIElementCopyAttributeValue(AXUIElementCreateSystemWide(), kAXFocusedUIElementAttribute as CFString, &ref) == .success,
               let el = ref, CFGetTypeID(el) == AXUIElementGetTypeID() else { return nil }

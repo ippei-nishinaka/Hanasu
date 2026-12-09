@@ -25,6 +25,3 @@ swiftc -O Sources/KallioVoice/DeleteTracker.swift Tests/DeleteTracker/main.swift
 OUT7="${TMPDIR:-/tmp}/kalliovoice-chat-test"
 swiftc -O Sources/KallioVoice/ChatReplyCleaner.swift Tests/ChatReplyCleaner/main.swift -o "$OUT7"
 "$OUT7"
-OUT8="${TMPDIR:-/tmp}/kalliovoice-screen-test"
-swiftc -O Sources/KallioVoice/ScreenContext.swift Tests/ScreenContext/main.swift -o "$OUT8"
-"$OUT8"

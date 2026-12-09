@@ -3,7 +3,7 @@ import SwiftUI
 
 @MainActor @Observable
 final class HUDModel {
-    enum Phase { case recording, finishing, composing, done }
+    enum Phase { case recording, finishing, composing, review, done }
     var phase: Phase = .recording
     /// モード（通常モードは空。メール返信モードだけ「メール返信」と出す）。
     var label = ""
@@ -12,6 +12,9 @@ final class HUDModel {
     var devices: [String] = []
     var finalized = ""
     var volatile = ""
+    /// 状態の下に出す1行（メール返信の返信元、モデルの読み込み中、作れなかった理由など）。warning なら目立たせる。
+    var note = ""
+    var noteIsWarning = false
     /// カードの位置（パネルの中の座標、左上が原点）。カードの上だけクリックを受けるため。
     var cardRect = CGRect.zero
     var onSelectMic: ((String) -> Void)?
@@ -58,6 +61,8 @@ final class OverlayHUD {
         model.devices = devices
         model.finalized = ""
         model.volatile = ""
+        model.note = ""
+        model.noteIsWarning = false
         position()
         panel.orderFrontRegardless()
         startMouseTracking()
@@ -72,6 +77,19 @@ final class OverlayHUD {
 
     func showFinishing() { model.phase = .finishing }
 
+    func setNote(_ text: String, warning: Bool = false) {
+        model.note = text
+        model.noteIsWarning = warning
+    }
+
+    /// メール返信：できた下書きを見せる。Enter で貼る・Esc でやめるまで閉じない。
+    func showReview(_ text: String) {
+        hideWork?.cancel()
+        model.phase = .review
+        model.finalized = text
+        model.volatile = ""
+    }
+
     /// メール返信モード：返信文を作っている間。途中の文を流す。
     func showComposing() {
         model.phase = .composing
@@ -82,6 +100,7 @@ final class OverlayHUD {
 
     func showDone(_ text: String, hideAfter seconds: Double) {
         model.phase = .done
+        model.note = ""
         model.finalized = text
         model.volatile = ""
         hide(after: seconds)
@@ -157,10 +176,18 @@ private struct HUDView: View {
                     .buttonStyle(.borderless)
                     .help("設定を開く")
                 }
+                if !model.note.isEmpty {
+                    Text(model.note)
+                        .font(.callout)
+                        .foregroundStyle(model.noteIsWarning ? Color.orange : Color.secondary)
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 Text(attributed)
                     .font(.system(size: 17))
                     .lineLimit(20)
-                    .truncationMode(.head)
+                    // 下書きは頭から見せる（録音中・作成中は最新の行が見えるよう末尾を見せる）。
+                    .truncationMode(model.phase == .review ? .tail : .head)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 16)
@@ -191,6 +218,7 @@ private struct HUDView: View {
         case .recording: return "\(mode)聞き取り中（Enterで確定・Escでキャンセル）"
         case .finishing: return "\(mode)確定中…"
         case .composing: return "\(mode)返信文を作成中…（Escでやめる）"
+        case .review: return "\(mode)下書き（Enterで貼る・Escでやめる）"
         case .done: return model.label.isEmpty ? "完了" : model.label
         }
     }
@@ -199,6 +227,7 @@ private struct HUDView: View {
         switch model.phase {
         case .recording: .red
         case .finishing, .composing: .orange
+        case .review: .blue
         case .done: .green
         }
     }

@@ -14,6 +14,9 @@ extension AppDelegate {
             case "start": start(mode)
             case "stop": stop()
             case "cancel": cancel()
+            case "review":
+                // 開発用：メール返信の下書きに答える（ok=1 で貼る、それ以外はやめる）。
+                finishReview(comps?.queryItems?.first(where: { $0.name == "ok" })?.value == "1")
             case "requestscreen":
                 // 画面収録の許可を求める（ダイアログが出ないときの確認用）。結果を app.log に書く。
                 Task { AppLog.write(await ScreenOCR.requestPermission()) }
@@ -90,10 +93,10 @@ extension AppDelegate {
                 // reply=テキストファイル：メール返信モードの返信元のメールとして使う（選択の代わり）。
                 let reply = comps?.queryItems?.first(where: { $0.name == "reply" })?.value
                     .flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
-                // window=画像ファイル：前面の窓の代わりにこの画像（Retina で撮った窓）を文字認識して返信元にする。
-                let window = comps?.queryItems?.first(where: { $0.name == "window" })?.value
                 start(mode, testFile: URL(fileURLWithPath: path), testScreen: screen.map { URL(fileURLWithPath: $0) },
-                      testReply: reply, testWindowImage: window.map { URL(fileURLWithPath: $0) })
+                      testReply: reply)
+                // review=1：テスト音声でも下書きを見せて、kalliovoice://review?ok=1|0 を待つ。
+                testReview = comps?.queryItems?.first(where: { $0.name == "review" })?.value == "1"
                 // del=秒:回数,…：録音を始めてからその秒数で、Delete をその回数押したことにする（例 del=3.5:4）。
                 let dels = (comps?.queryItems?.first(where: { $0.name == "del" })?.value ?? "").split(separator: ",").compactMap { item -> (Double, Int)? in
                     let p = item.split(separator: ":")

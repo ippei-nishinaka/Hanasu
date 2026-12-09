@@ -20,36 +20,6 @@ enum ChatReplyCleaner {
     private static let ending = try! NSRegularExpression(
         pattern: "(^|(?<=[。！!？?\\n]))\\s*以上(です)?[。！!]*\\s*$")
 
-    /// LLM が作ったチャットの返信を使ってよいか。だめなら話した文をそのまま使う。
-    /// - やり取りの文（10文字以上）を書き写していない（話した用件にもある文は別）
-    /// - 数字は、話した用件かやり取りにあるものだけ（新しい日時・数を作らない）
-    /// - 話した用件より極端に長くない（答えや説明を足していない）
-    static func accepts(_ reply: String, points: String, context: String) -> Bool {
-        let r = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !r.isEmpty else { return false }
-        let compact = { (s: String) in s.filter { !$0.isWhitespace } }
-        let rc = compact(r), pc = compact(points)
-        for line in context.components(separatedBy: "\n") {
-            let l = compact(line)
-            if l.count >= 10, rc.contains(l), !pc.contains(l) { return false }
-        }
-        let known = Set(numbers(points) + numbers(context))
-        if numbers(r).contains(where: { !known.contains($0) }) { return false }
-        return rc.count <= max(pc.count * 2 + 20, 40)
-    }
-
-    /// 数字の並び（全角は半角に、桁区切りは外す）。
-    private static func numbers(_ s: String) -> [String] {
-        let half = s.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? s
-        let t = half.replacingOccurrences(of: ",", with: "")
-        var out: [String] = [], cur = ""
-        for ch in t {
-            if ch.isASCII, ch.isNumber { cur.append(ch) } else if !cur.isEmpty { out.append(cur); cur = "" }
-        }
-        if !cur.isEmpty { out.append(cur) }
-        return out
-    }
-
     static func clean(_ s: String) -> String {
         let original = s.trimmingCharacters(in: .whitespacesAndNewlines)
         var t = original

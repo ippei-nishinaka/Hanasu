@@ -276,7 +276,7 @@ private struct SettingsView: View {
                     Toggle("", isOn: $settings.launchAtLogin).toggleStyle(.switch).labelsHidden()
                 }
             }
-            Card("ショートカット", footer: "欄をクリックしてキーを押すと変更できます。右Command のような修飾キー1つだけ（押して離す）、Shift を押しながら右Command のような組み合わせ、Option＋Space のような組み合わせを使えます。Esc でやめます。録音中は Enter で確定、Esc でキャンセルします。返信は、返信を書く欄にカーソルを置いて押します。返信元（開いているメール・チャットのやり取り）は前面の窓を文字認識して読みます（メールで文を選んでいればその文を使います）。チャットは用件だけで、呼びかけ・挨拶・結びは付けません。") {
+            Card("ショートカット", footer: "欄をクリックしてキーを押すと変更できます。右Command のような修飾キー1つだけ（押して離す）、Shift を押しながら右Command のような組み合わせ、Option＋Space のような組み合わせを使えます。Esc でやめます。録音中は Enter で確定、Esc でキャンセルします。メール返信は、返信するメールの文を選んでから押すと、その文に返信します（選ばなければ要点だけで作ります）。下書きが出たら、返信を書く欄をクリックして Enter で貼ります。チャットは用件だけで、呼びかけ・挨拶・結びは付けません。") {
                 ShortcutRecorder(title: "音声入力の開始・停止", spec: $settings.normalHotKey, onRecording: onRecording)
                 ShortcutRecorder(title: "メール返信（宛名・名乗り・署名つき）", spec: $settings.emailHotKey, onRecording: onRecording)
                 ShortcutRecorder(title: "チャット（用件だけ）", spec: $settings.chatHotKey, onRecording: onRecording)
