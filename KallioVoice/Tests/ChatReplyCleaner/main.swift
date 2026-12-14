@@ -23,20 +23,5 @@ for (i, expect) in cases {
     if got == expect { print("OK   \(i.replacingOccurrences(of: "\n", with: "⏎")) → \(got.replacingOccurrences(of: "\n", with: "⏎"))") }
     else { print("NG   \(i) → \(got)（期待 \(expect)）"); ng += 1 }
 }
-// accepts：LLM の返信を使ってよいか
-let ctx = "小林 大輔 9:30\n西中さん、Discovery の MID サーバーは誰が用意しますか？\n高橋 直人 9:40\nありがとうございます。終わったら Discovery の設定に進みましょう"
-let acceptCases: [(String, String, Bool)] = [
-    ("DiscoveryのMIDサーバーはこちらで用意します。", "こっちで用意します", true),
-    ("西中さん、Discovery の MID サーバーは誰が用意しますか？", "こっちで用意します", false),     // やり取りを書き写した
-    ("MID サーバーは12日までに用意します。", "こっちで用意します", false),                       // 新しい数字
-    ("MID サーバーは12日までに用意します。", "12日までに用意します", true),
-    ("9:30の件、こちらで用意します。", "こっちで用意します", true),                              // やり取りにある数字
-    ("", "こっちで用意します", false),
-    ("こちらで用意します。MID サーバーは Windows Server 上に構築し、Discovery のスケジュールは毎日深夜に実行する設定にしておきますので、ご安心ください。", "こっちで用意します", false), // 足しすぎ
-]
-for (r, p, expect) in acceptCases {
-    let got = ChatReplyCleaner.accepts(r, points: p, context: ctx)
-    if got == expect { print("OK   \(expect ? "使う" : "使わない"): \(r)") } else { print("NG   \(r)（期待 \(expect)、結果 \(got)）"); ng += 1 }
-}
 print(ng == 0 ? "すべて合格" : "不合格 \(ng)件")
 exit(ng == 0 ? 0 : 1)

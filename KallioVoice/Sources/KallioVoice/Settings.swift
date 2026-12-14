@@ -14,6 +14,8 @@ struct Settings: Codable, Sendable {
     var emailHotKey = HotKeySpec(key: "rightcommand", modifiers: ["shift"])
     /// チャット（Teams・Slack など。話した用件だけを貼る。呼びかけ・挨拶・結びは外す）。
     var chatHotKey = HotKeySpec(key: "rightcommand", modifiers: ["option"])
+    /// 直前の入力（履歴の先頭）をカーソルの位置に貼り直す。nil なら無し（既定）。Issue #3。
+    var pasteLastHotKey: HotKeySpec?
     /// 入力デバイス名の一部（例: "MacBook Air"）。空ならシステムの既定。
     var inputDevice = ""
     /// 貼り付け後にクリップボードを元に戻す。
@@ -67,6 +69,7 @@ struct Settings: Codable, Sendable {
         normalHotKey = try c.decodeIfPresent(HotKeySpec.self, forKey: .normalHotKey) ?? d.normalHotKey
         emailHotKey = try c.decodeIfPresent(HotKeySpec.self, forKey: .emailHotKey) ?? d.emailHotKey
         chatHotKey = try c.decodeIfPresent(HotKeySpec.self, forKey: .chatHotKey) ?? d.chatHotKey
+        pasteLastHotKey = try c.decodeIfPresent(HotKeySpec.self, forKey: .pasteLastHotKey) ?? d.pasteLastHotKey
         inputDevice = try c.decodeIfPresent(String.self, forKey: .inputDevice) ?? d.inputDevice
         restoreClipboard = try c.decodeIfPresent(Bool.self, forKey: .restoreClipboard) ?? d.restoreClipboard
         refineCorrections = try c.decodeIfPresent(Bool.self, forKey: .refineCorrections) ?? d.refineCorrections

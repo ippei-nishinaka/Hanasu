@@ -2,9 +2,9 @@ import AppKit
 
 /// 録音を止めてから貼り付けるまで。
 /// 認識を確定 → 画面の語をまだ当てていない区間に当てる → Delete で消した文字を消し、言い直しを決まりごとで直す
-/// →（メール返信・チャットなら）返信元（選んだ文か画面の文字）と話した文から返信文を作る
-/// →（通常か、チャットで返信文を作れなかったら）言い直しの残る文を LLM で清書 → つなぐ
-/// →（チャットなら）呼びかけ・挨拶・結びを外す → 貼る → ログ。
+/// →（メール返信なら）返信元（選んだ文）と話した要点から返信文を作る
+/// →（通常・チャットなら）言い直しの残る文を LLM で清書 → つなぐ
+/// →（チャットなら）呼びかけ・挨拶・結びを外す →（メール返信なら）下書きを見せて Enter を待つ → 貼る → ログ。
 extension AppDelegate {
     func stop() {
         guard case .recording(let mode) = state else { return }
@@ -26,15 +26,16 @@ extension AppDelegate {
         let (edited, ruleFixes) = applyDeletesAndRules()
         var baseText = edited
 
-        // メール返信・チャット：返信元と話した要点から返信文を作る（Esc でやめたら何も貼らない）。
-        // チャットで返信元が読めなかったときは、話した文を通常と同じように整える。
+        // メール返信：返信元（選んだ文）と話した要点から返信文を作る（Esc でやめたら何も貼らない）。
+        // 通常・チャットは言い直しの残る文を清書する。
         var reply: ComposedReply?
-        var refine = mode == .normal
-        if mode != .normal {
-            let source = await emailSourceTask?.value
+        var source: SelectionReader.Result?
+        let refine = mode != .email
+        if mode == .email {
+            source = await emailSourceTask?.value
             emailSourceTask = nil
-            if let r = refiner, !baseText.isEmpty, mode == .email || source != nil {
-                guard let composed = await composeReply(points: baseText, source: source, chat: mode == .chat, refiner: r) else {
+            if let r = refiner, !baseText.isEmpty {
+                guard let composed = await composeReply(points: baseText, source: source, refiner: r) else {
                     hud.hide()
                     AppLog.write("\(mode.label)をやめた")
                     endFinishing()
@@ -42,9 +43,6 @@ extension AppDelegate {
                 }
                 reply = composed
                 baseText = composed.text
-                refine = mode == .chat && !composed.composed
-            } else {
-                refine = mode == .chat
             }
         }
 
@@ -55,17 +53,42 @@ extension AppDelegate {
         cancelRefining()
         if !outcomes.isEmpty { latency.mark(.llm) }
 
-        var text = Self.assemble(refined.parts, email: mode == .email, signature: reply?.signature)
+        var text = Self.assemble(refined.parts, signature: reply?.signature)
         // チャット：用件だけにする（先頭の呼びかけ・宛先・挨拶と、末尾の結びを外す）。
         if mode == .chat {
             let cleaned = ChatReplyCleaner.clean(text)
             if cleaned != text { text = cleaned; outcomes.append("chat-trim") }
         }
         let llm = outcomes.isEmpty ? "skipped" : outcomes.joined(separator: ",")
+        // メール返信：下書きを HUD に出し、Enter で貼る・Esc でやめる（テスト音声では待たずに進む）。
+        // latency の paste は、メール返信では下書きを出した時刻（人が読む時間を含めない）。
+        if mode == .email, testFile == nil || testReview, !text.isEmpty {
+            latency.mark(.paste)
+            guard await review(text, reply: reply, source: source) else {
+                hud.hide()
+                latency.commit(mode: mode.rawValue, chars: 0, llm: llm)
+                AppLog.write("メール返信の下書きを貼らずに閉じた")
+                endFinishing()
+                return
+            }
+            // 返信元の文をまだ選んだままなら、選択を解除して先頭にカーソルを置き、返信文の後ろに空行を入れて残す
+            // （選んだまま貼ると返信元の文が置き換わって消える）。アクセシビリティで読めないアプリでは前と同じく解除する。
+            if let source, source.isSelection {
+                let still = SelectionReader.axSelectedText()
+                if still == nil || still == source.text {
+                    PasteHelper.collapseSelectionToStart()
+                    try? await Task.sleep(for: .milliseconds(50))
+                    text += "\n\n"
+                }
+            }
+        }
         var blockedSecure = false
         if !text.isEmpty {
-            blockedSecure = deliver(text)
+            // メール返信は、貼れなかったとき（返信欄の外にカーソルがあった）に ⌘V で貼り直せるよう、クリップボードに残す。
+            blockedSecure = deliver(text, keepInClipboard: mode == .email)
             latency.mark(.paste)
+            // 入力欄にカーソルが無くて貼り付けが空振りしても、メニューの「最近の入力」から貼り直せるように（Issue #3）。
+            history.add(text)
         }
         latency.commit(mode: mode.rawValue, chars: text.count, llm: llm)
         AppLog.write("確定 \(latency.lastSummary) chars=\(text.count) llm=\(llm) updatesWhileRecording=\(updatesWhileRecording) 表示の重なり \(previewOverlaps)")
@@ -74,6 +97,10 @@ extension AppDelegate {
         // 何も聞き取れなかったとき（話さずにもう一度押したなど）は、キャンセルと同じく何も出さずに閉じる。
         if text.isEmpty { hud.hide() }
         else if blockedSecure { hud.showDone("パスワード欄なので貼りませんでした（クリップボードに入っています）\n" + text, hideAfter: 3) }
+        else if mode == .email, testFile == nil {
+            hud.showDone(text, hideAfter: 2)
+            hud.setNote("貼りました。貼れていなければ ⌘V（クリップボードに入っています）")
+        }
         else { hud.showDone(text, hideAfter: 1.2) }
         endFinishing()
     }
@@ -81,6 +108,7 @@ extension AppDelegate {
     /// 待機中に戻す。
     private func endFinishing() {
         testFile = nil
+        testReview = false
         clearScreenTerms()
         state = .idle
         updateIcon()
@@ -145,34 +173,52 @@ extension AppDelegate {
     // MARK: - メール返信
 
     struct ComposedReply {
-        /// 貼る文（作れなかったときは話した要点のまま。返信元の文を残すときは後ろに空行）。
+        /// 貼る文（作れなかったときは話した要点のまま）。
         var text: String
         /// メールの最後に付ける署名。
         var signature: String?
-        /// latency の llm に書く結果（email-used・chat-rejected など）。
+        /// latency の llm に書く結果（email-used・email-timeout など）。
         var outcome: String
-        /// LLM の返信文を使ったか（false なら話した文のまま）。
-        var composed = false
+        /// 作れなかった理由（HUD に出す）。作れたら nil。
+        var failure: String?
+    }
+
+    /// 録音中の HUD に、返信元（選んだ文）を読めたかを出す。読めなければ、選んでから押せば返信になることを伝える。
+    func showEmailSource() {
+        let none = "返信元なし：返信するメールの文を選んでから押すと、それに返信します（このまま話すと要点だけで作ります）"
+        guard let task = emailSourceTask else { hud.setNote(none, warning: true); return }
+        hud.setNote("返信元を読んでいます…")
+        Task {
+            let source = await task.value
+            guard case .recording(.email) = state, emailSourceTask == task else { return }
+            if let source {
+                hud.setNote("返信元：選んだ文 \(source.text.count)文字「\(source.snippet())」")
+            } else {
+                hud.setNote(none, warning: true)
+            }
+        }
     }
 
     /// 返信文を作る（途中の文を HUD に流す）。Esc でやめたら nil。
-    /// メールは宛名・挨拶・名乗り・本文・結びに署名を付ける。チャットは用件だけ（返信元は言葉を補うためだけ）。
-    /// 時間切れ・失敗・チャットの確かめで外れたときは、話した要点をそのまま貼る文として返す。
-    private func composeReply(points: String, source: SelectionReader.Result?, chat: Bool, refiner r: LLMRefiner) async -> ComposedReply? {
+    /// 宛名・挨拶・名乗り・本文・結びに署名を付ける。時間切れ・失敗のときは、話した要点をそのまま貼る文として返す。
+    private func composeReply(points: String, source: SelectionReader.Result?, refiner r: LLMRefiner) async -> ComposedReply? {
         hud.showComposing()
         composing = true
         defer { composing = false }
         if testFile == nil { hotkeys.setRecordingKeys(true) }
         // 速さより質が大事なので、.gguf を読み込み中なら（最大15秒）待つ（Apple のモデルは返信の立場を取り違えることがあった）。
+        // 待っている間は、何を待っているかを HUD に出す。
         let waitUntil = ContinuousClock.now + .seconds(15)
+        if ggufState == .loading { hud.setNote("返信のモデルを読み込んでいます…（初回は10秒ほど）") }
         while ggufState == .loading, ContinuousClock.now < waitUntil, !composeCancelled {
             try? await Task.sleep(for: .milliseconds(100))
         }
+        hud.setNote(source.map { "返信元：選んだ文 \($0.text.count)文字「\($0.snippet())」" } ?? "返信元なし（要点だけで作ります）")
         let t0 = ContinuousClock.now
         let firstText = FirstTime()
-        let intro = chat ? "" : settings.emailIntro
+        let intro = settings.emailIntro
         let task = Task { () -> (String?, LLMRefiner.Outcome) in
-            await r.composeReply(source: source?.text, fromScreen: source?.isScreen ?? false, points: points, chat: chat, intro: intro, timeout: .seconds(10)) { partial in
+            await r.composeReply(source: source?.text, points: points, intro: intro, timeout: .seconds(10)) { partial in
                 Task { @MainActor in
                     firstText.mark(ContinuousClock.now - t0)
                     self.hud.updateComposed(partial)
@@ -188,23 +234,41 @@ extension AppDelegate {
             return nil
         }
         let first = firstText.value.map { "\(Int($0 / .milliseconds(1)))ms" } ?? "-"
-        AppLog.write("\(chat ? "チャット" : "メール返信") 元の文 \(source.map { "\($0.text.count)文字（\($0.method)）" } ?? "なし") 要点 \(points.count)文字 返信 \(reply?.count ?? 0)文字 モデル \(await r.lastModel) 最初の文字 \(first) 生成 \(Int((ContinuousClock.now - t0) / .milliseconds(1)))ms \(outcome.rawValue)")
-        var result = ComposedReply(text: points, signature: nil, outcome: "\(chat ? "chat" : "email")-\(outcome.rawValue)")
+        AppLog.write("メール返信 元の文 \(source.map { "\($0.text.count)文字（\($0.method)）" } ?? "なし") 要点 \(points.count)文字 返信 \(reply?.count ?? 0)文字 モデル \(await r.lastModel) 最初の文字 \(first) 生成 \(Int((ContinuousClock.now - t0) / .milliseconds(1)))ms \(outcome.rawValue)")
+        var result = ComposedReply(text: points, signature: nil, outcome: "email-\(outcome.rawValue)",
+                                   failure: outcome == .timeout ? "時間切れ" : "モデルで作れなかった")
         if let reply {
             result.text = reply
-            result.composed = true
-            // メールの署名は LLM に書かせず、設定した文をそのまま最後に付ける（空白の整理の後で。署名の空白を残すため）。
+            result.failure = nil
+            // 署名は LLM に書かせず、設定した文をそのまま最後に付ける（空白の整理の後で。署名の空白を残すため）。
             let sig = settings.emailSignature.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !chat, !sig.isEmpty, !reply.contains(sig) { result.signature = sig }
-        }
-        // 返信元の文を選んだまま貼ると、その文が返信文に置き換わって消える。選択を解除して、選んでいた文の先頭に
-        // カーソルを置き、返信文の後ろに空行を入れて、返信元の文を残す。
-        if !chat, testFile == nil, let source, source.isSelection {
-            PasteHelper.collapseSelectionToStart()
-            try? await Task.sleep(for: .milliseconds(50))
-            result.text += "\n\n"
+            if !sig.isEmpty, !reply.contains(sig) { result.signature = sig }
         }
         return result
+    }
+
+    /// 下書きを HUD に出し、Enter（true）か Esc（false）を待つ。
+    private func review(_ text: String, reply: ComposedReply?, source: SelectionReader.Result?) async -> Bool {
+        hud.showReview(text)
+        if let failure = reply?.failure {
+            hud.setNote("返信文を作れませんでした（\(failure)）。話した要点をそのまま貼ります", warning: true)
+        } else if let source, source.isSelection {
+            hud.setNote("返信を書く欄をクリックしてから Enter（選んだ文が返信欄の中なら、そのまま Enter でその前に入れます）")
+        } else {
+            hud.setNote("カーソルの位置に貼ります")
+        }
+        // テスト音声では Enter・Esc を奪わない（答えは kalliovoice://review）。
+        if testFile == nil { hotkeys.setRecordingKeys(true) }
+        let ok = await withCheckedContinuation { reviewContinuation = $0 }
+        if testFile == nil { hotkeys.setRecordingKeys(false) }
+        return ok
+    }
+
+    /// 下書きへの答え（Enter：貼る、Esc：やめる）。
+    func finishReview(_ paste: Bool) {
+        let c = reviewContinuation
+        reviewContinuation = nil
+        c?.resume(returning: paste)
     }
 
     // MARK: - 清書
@@ -235,26 +299,25 @@ extension AppDelegate {
     // MARK: - 貼り付け
 
     /// 文をつなぎ、区間をまたいだ「改行の後ろの空白」も消すため全体で空白を整える。
-    /// メールは 返信文 →（空行）→ 署名 →（空行）→ 選んでいた返信元の文、の順にする。
-    static func assemble(_ parts: [String], email: Bool, signature: String?) -> String {
-        let joined = parts.joined()
-        var text = PostProcessor.normalizeSpaces(joined)
-        let needsGap = email && joined.hasSuffix("\n\n")
-        if needsGap || signature != nil { while text.hasSuffix("\n") { text.removeLast() } }
-        if let signature { text += "\n\n" + signature }
-        if needsGap { text += "\n\n" }
+    /// メールは 返信文 →（空行）→ 署名 の順にする（選んでいた返信元の文を残すときの空行は、貼る直前に足す）。
+    static func assemble(_ parts: [String], signature: String?) -> String {
+        var text = PostProcessor.normalizeSpaces(parts.joined())
+        if let signature {
+            while text.hasSuffix("\n") { text.removeLast() }
+            text += "\n\n" + signature
+        }
         return text
     }
 
     /// 貼る。パスワード欄には貼らず（比べたアプリに倣う）、クリップボードに入れるだけにして true を返す。
     /// テスト中は Cmd+V を送らない（使用中のアプリに文字を入れないため）。
-    private func deliver(_ text: String) -> Bool {
+    private func deliver(_ text: String, keepInClipboard: Bool = false) -> Bool {
         if testFile == nil, PasteHelper.focusIsSecure() {
             paster.copyOnly(text)
             AppLog.write("パスワード欄なので貼らない（クリップボードに入れた）")
             return true
         }
-        paster.paste(text, restoreClipboard: settings.restoreClipboard, dryRun: testFile != nil)
+        paster.paste(text, restoreClipboard: settings.restoreClipboard && !keepInClipboard, dryRun: testFile != nil)
         if testFile == nil { learner.watch(pasted: text) }
         return false
     }

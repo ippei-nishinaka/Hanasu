@@ -30,9 +30,11 @@ extension AppDelegate {
     func rebuildMenu() {
         menu.removeAllItems()
         let mic = permissions.microphone, ax = permissions.accessibility
-        menu.addItem(withTitle: "通常: \(settings.normalHotKey)　メール: \(settings.emailHotKey)　チャット: \(settings.chatHotKey)（\(settings.activation == .toggle ? "トグル" : "ホールド")）",
+        let pasteLast = settings.pasteLastHotKey.map { "　貼り直し: \($0)" } ?? ""
+        menu.addItem(withTitle: "通常: \(settings.normalHotKey)　メール: \(settings.emailHotKey)　チャット: \(settings.chatHotKey)\(pasteLast)（\(settings.activation == .toggle ? "トグル" : "ホールド")）",
                      action: nil, keyEquivalent: "")
         menu.addItem(withTitle: "直近: \(latency.lastSummary)", action: nil, keyEquivalent: "")
+        menu.addItem(historyMenuItem())
         if recordDir != nil {
             menu.addItem(withTitle: "● デバッグモード：音声と詳細なログを残しています", action: nil, keyEquivalent: "")
         }
@@ -147,7 +149,7 @@ extension AppDelegate {
         settingsWindow.onRecordingShortcut = { [weak self] on in
             guard let self else { return }
             if on { self.hotkeys.unregisterMain() }
-            else { self.hotkeys.registerMain(normal: self.settings.normalHotKey, email: self.settings.emailHotKey, chat: self.settings.chatHotKey) }
+            else { self.registerMainHotKeys() }
         }
         settingsWindow.show()
     }
@@ -174,7 +176,7 @@ extension AppDelegate {
     @objc func reloadSettings() {
         settings = Settings.load()
         engine.setRecognizer(settings.recognizer)
-        hotkeys.registerMain(normal: settings.normalHotKey, email: settings.emailHotKey, chat: settings.chatHotKey)
+        registerMainHotKeys()
         processor = PostProcessor.load()
         engine.setHints(processor.hints)
         configureLLM()
