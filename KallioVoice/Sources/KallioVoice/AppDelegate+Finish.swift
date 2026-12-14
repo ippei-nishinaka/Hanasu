@@ -87,6 +87,8 @@ extension AppDelegate {
             // メール返信は、貼れなかったとき（返信欄の外にカーソルがあった）に ⌘V で貼り直せるよう、クリップボードに残す。
             blockedSecure = deliver(text, keepInClipboard: mode == .email)
             latency.mark(.paste)
+            // 入力欄にカーソルが無くて貼り付けが空振りしても、メニューの「最近の入力」から貼り直せるように（Issue #3）。
+            history.add(text)
         }
         latency.commit(mode: mode.rawValue, chars: text.count, llm: llm)
         AppLog.write("確定 \(latency.lastSummary) chars=\(text.count) llm=\(llm) updatesWhileRecording=\(updatesWhileRecording) 表示の重なり \(previewOverlaps)")

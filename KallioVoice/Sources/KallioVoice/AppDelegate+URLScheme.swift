@@ -2,7 +2,7 @@ import AppKit
 
 /// URL スキーム（kalliovoice://…）。BetterTouchTool などから呼ぶものと、開発用のもの。
 extension AppDelegate {
-    /// kalliovoice://toggle | start | stop | cancel（?mode=email|chat）。BetterTouchTool などから呼べる。
+    /// kalliovoice://toggle | start | stop | cancel（?mode=email|chat）、history（?paste=1&n=1）。BetterTouchTool などから呼べる。
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where url.scheme == "kalliovoice" {
             let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
@@ -14,6 +14,10 @@ extension AppDelegate {
             case "start": start(mode)
             case "stop": stop()
             case "cancel": cancel()
+            case "history":
+                // 履歴（貼った文）の n 番目（1 が最新、既定 1）を、paste=1 ならカーソルの位置に貼り、それ以外はクリップボードに入れるだけ。
+                let n = Int(comps?.queryItems?.first(where: { $0.name == "n" })?.value ?? "") ?? 1
+                pasteFromHistory(n - 1, paste: comps?.queryItems?.first(where: { $0.name == "paste" })?.value == "1")
             case "review":
                 // 開発用：メール返信の下書きに答える（ok=1 で貼る、それ以外はやめる）。
                 finishReview(comps?.queryItems?.first(where: { $0.name == "ok" })?.value == "1")

@@ -98,6 +98,8 @@ KallioVoice/                ← 2026-12-05 に旧名 LocalVoice から改名
     ├── AppDelegate+ScreenTerms.swift # 画面の語・OCR・辞書の語で照合器を作る
     ├── AppDelegate+Candidates.swift  # 辞書の候補（手直しから集めたもの）
     ├── AppDelegate+Menu.swift        # メニューバー、マイクの切り替え、HUD のメニューの Esc、設定画面、音
+    ├── AppDelegate+History.swift     # 貼った文の履歴（メニューの「最近の入力」、貼り直しのショートカット、kalliovoice://history）
+    ├── InputHistory.swift          # 貼った文の履歴（メモリの中だけ、新しい順に20件。Issue #3）
     ├── HotKeyManager.swift, PermissionManager.swift
     ├── AudioCapture.swift, AudioDevices.swift, AudioFileFeeder.swift
     ├── TranscriptionEngine.swift, OverlayHUD.swift
@@ -357,4 +359,8 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
   - チャット：返信元を読まず、モデルも読み込まない。通常と同じく整えて `ChatReplyCleaner.clean` で呼びかけ・挨拶・結びを外すだけ（画面のやり取りから返信を作る `chatPrompt`・`ChatReplyCleaner.accepts` は消した）。画面の言葉で表記をそろえる（ScreenTerms）は今までどおり。
   - 消したもの：`ScreenContext`（とその単体テスト）、`ScreenOCR.readFrontWindow`・`readContext`、testfile の `window=`。返信に画面収録の許可は要らなくなった（画面の OCR で語を補う `screenOCR` だけが使う）。
   - テスト：単体テスト7種合格。テスト音声（`say -v Kyoko`）で、架空の日程調整メールを返信元に「山本さんに。11日の10時でお願いします。資料は前日までに送ります。」→「山本様／いつもお世話になっております。／ご提示いただいた日程のうち、12月11日（水）10時よりお願いしたく存じます。…」（Gemma 4、最初の文字 0.53〜0.65秒、生成 1.8〜1.9秒）、返信元なしで「山本様／お世話になっております。／11日の10時にお願いいたします。…」（停止→下書き 1.2秒）、チャット「田中さん、お疲れ様です。…よろしくお願いします。」→「画面の部分は今日の17時までに共有します。」（停止→貼付 131ms）。開発用に testfile に `review=1`（テスト音声でも下書きを出して待つ）と `kalliovoice://review?ok=1|0`（答える）を足し、HUD の録音中（返信元あり・なし）・下書きの表示と、Esc でやめると何も貼らない・Enter で貼ることを確かめた。実際の Gmail・Outlook で、選んで押す → 返信欄をクリック → Enter の流れはユーザーの確認待ち。
-
+- **貼れなかった文を履歴から貼り直す（2026-12-15、Issue #3「フォーカスが入ってない状態で音声入力を始めてしまうので履歴を呼びだせるように」）**：入力欄にカーソルが無いまま話すと ⌘V が空振りし、0.4秒後にクリップボードも元に戻るので、話した文がどこにも残らなかった（残るのはデバッグモードの debug.log だけ）。
+  - `InputHistory`（Foundation だけ）：貼った文（通常・チャット・メール返信。パスワード欄なので貼らなかった文も）を新しい順に20件。同じ文は先頭に移す。**アプリのメモリの中だけ**に持ち、ファイルにもログにも書かない（終了すると消える。ユーザーの決定）。`app.log` には「履歴の n番目を貼った（m文字、k件中）」だけ。テスト音声で流した文も入る（確かめるため）。
+  - 呼び出し方（`AppDelegate+History.swift`）：メニューバーの「最近の入力」（時刻と先頭30文字。選ぶと 80ms 待ってメニューが閉じてから、カーソルの位置に貼る。クリップボードは元に戻さない。録音中・確定中は選べない。「履歴を消す」）。ショートカット「直前の入力を貼り直す」（`pasteLastHotKey`、既定は nil＝なし。設定画面の一般 › ショートカットで記録し、× で外す。ほかの3つと同じなら保存できない）。`kalliovoice://history?paste=1&n=1`（paste を付けなければクリップボードに入れるだけ）。パスワード欄には貼らずクリップボードに入れる。
+  - 貼る直前に入力欄の外かを見て ⌘V を送らない案は、Chrome・Electron で入力欄を見分けられず、誤って貼らないと今より悪くなるので入れていない（後回し）。
+  - テスト：単体テスト `Tests/InputHistory`（11件、test-phonetic.sh の8つ目）。テスト音声2本を流して履歴に2件、`history?n=2`・`history` でクリップボードに入る文の文字数が古い順・新しい順に合い、同じ文をもう一度流すと先頭に移る、無い番号は app.log に「履歴に 5番目が無い（2件）」。実際の入力欄に貼る・メニューから選ぶ・ショートカット・設定画面の欄は、ユーザーの確認待ち（テスト音声は ⌘V を送らないため）。

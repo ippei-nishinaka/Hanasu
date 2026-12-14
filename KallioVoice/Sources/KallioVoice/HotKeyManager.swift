@@ -8,7 +8,7 @@ import Foundation
 ///   他のキーと一緒に押されたとき（右Command+C など）は反応しない。
 @MainActor
 final class HotKeyManager {
-    enum Action: UInt32 { case normal = 1, email = 2, escape = 3, enter = 4, keypadEnter = 5, delete = 6, chat = 7 }
+    enum Action: UInt32 { case normal = 1, email = 2, escape = 3, enter = 4, keypadEnter = 5, delete = 6, chat = 7, pasteLast = 8 }
 
     enum Phase {
         case down         // 押した
@@ -60,12 +60,12 @@ final class HotKeyManager {
         }, types.count, &types, me, &handler)
     }
 
-    /// 通常・メール返信・チャットのホットキーを登録し直す。
-    func registerMain(normal: HotKeySpec, email: HotKeySpec, chat: HotKeySpec) {
-        unregister(.normal); unregister(.email); unregister(.chat)
-        modifierKeys = [:]
-        held = nil
-        for (spec, action) in [(normal, Action.normal), (email, Action.email), (chat, Action.chat)] {
+    /// 通常・メール返信・チャット・直前の入力の貼り直し（nil なら無し）のホットキーを登録し直す。
+    func registerMain(normal: HotKeySpec, email: HotKeySpec, chat: HotKeySpec, pasteLast: HotKeySpec?) {
+        unregisterMainKeys()
+        var specs = [(normal, Action.normal), (email, Action.email), (chat, Action.chat)]
+        if let pasteLast { specs.append((pasteLast, .pasteLast)) }
+        for (spec, action) in specs {
             if let m = Self.modifierOnly(spec) { modifierKeys[action] = m }
             else { register(spec, as: action) }
         }
@@ -73,12 +73,16 @@ final class HotKeyManager {
         updateMonitors()
     }
 
-    /// 通常・メール返信・チャットのホットキーを外す（設定画面でショートカットを記録している間）。
+    /// 通常・メール返信・チャット・貼り直しのホットキーを外す（設定画面でショートカットを記録している間）。
     func unregisterMain() {
-        unregister(.normal); unregister(.email); unregister(.chat)
+        unregisterMainKeys()
+        updateMonitors()
+    }
+
+    private func unregisterMainKeys() {
+        unregister(.normal); unregister(.email); unregister(.chat); unregister(.pasteLast)
         modifierKeys = [:]
         held = nil
-        updateMonitors()
     }
 
     /// 録音中（と返信文を作っている間）だけ Esc（キャンセル）と Enter（録音終了）を奪う。

@@ -276,10 +276,11 @@ private struct SettingsView: View {
                     Toggle("", isOn: $settings.launchAtLogin).toggleStyle(.switch).labelsHidden()
                 }
             }
-            Card("ショートカット", footer: "欄をクリックしてキーを押すと変更できます。右Command のような修飾キー1つだけ（押して離す）、Shift を押しながら右Command のような組み合わせ、Option＋Space のような組み合わせを使えます。Esc でやめます。録音中は Enter で確定、Esc でキャンセルします。メール返信は、返信するメールの文を選んでから押すと、その文に返信します（選ばなければ要点だけで作ります）。下書きが出たら、返信を書く欄をクリックして Enter で貼ります。チャットは用件だけで、呼びかけ・挨拶・結びは付けません。") {
-                ShortcutRecorder(title: "音声入力の開始・停止", spec: $settings.normalHotKey, onRecording: onRecording)
-                ShortcutRecorder(title: "メール返信（宛名・名乗り・署名つき）", spec: $settings.emailHotKey, onRecording: onRecording)
-                ShortcutRecorder(title: "チャット（用件だけ）", spec: $settings.chatHotKey, onRecording: onRecording)
+            Card("ショートカット", footer: "欄をクリックしてキーを押すと変更できます。右Command のような修飾キー1つだけ（押して離す）、Shift を押しながら右Command のような組み合わせ、Option＋Space のような組み合わせを使えます。Esc でやめます。録音中は Enter で確定、Esc でキャンセルします。メール返信は、返信するメールの文を選んでから押すと、その文に返信します（選ばなければ要点だけで作ります）。下書きが出たら、返信を書く欄をクリックして Enter で貼ります。チャットは用件だけで、呼びかけ・挨拶・結びは付けません。入力欄にカーソルが無くて貼れなかったときは、入力欄をクリックしてから「直前の入力を貼り直す」か、メニューバーの「最近の入力」で貼り直せます（履歴はアプリを終了すると消えます）。") {
+                ShortcutRecorder(title: "音声入力の開始・停止", spec: required($settings.normalHotKey), onRecording: onRecording)
+                ShortcutRecorder(title: "メール返信（宛名・名乗り・署名つき）", spec: required($settings.emailHotKey), onRecording: onRecording)
+                ShortcutRecorder(title: "チャット（用件だけ）", spec: required($settings.chatHotKey), onRecording: onRecording)
+                ShortcutRecorder(title: "直前の入力を貼り直す", spec: $settings.pasteLastHotKey, clearable: true, onRecording: onRecording)
             }
             Card("マイク") {
                 Row(title: "使うマイク") {
@@ -392,12 +393,17 @@ private struct SettingsView: View {
     }
 
     private var sameShortcut: Bool {
-        let keys = [settings.normalHotKey, settings.emailHotKey, settings.chatHotKey]
+        let keys = ([settings.normalHotKey, settings.emailHotKey, settings.chatHotKey] + [settings.pasteLastHotKey].compactMap { $0 })
             .map { "\($0.key.lowercased())|\($0.modifiers.map { $0.lowercased() }.sorted())" }
         return Set(keys).count < keys.count
     }
 
     private var dictionary: PostProcessor.Dictionary { DictionaryEditor.dictionary(from: words) }
+
+    /// 必ずあるショートカットを、ShortcutRecorder（nil で「なし」）に渡す形にする。
+    private func required(_ b: Binding<HotKeySpec>) -> Binding<HotKeySpec?> {
+        Binding(get: { b.wrappedValue }, set: { if let v = $0 { b.wrappedValue = v } })
+    }
 }
 
 /// 設定画面の辞書：よみがな → 言葉の一覧（よみがな順）と、検索・追加・削除。
@@ -502,7 +508,9 @@ private struct DictionaryEditor: View {
 /// ショートカットを記録する欄。押されたキーを HotKeySpec にする（修飾キー単体、または修飾キー＋キー）。
 private struct ShortcutRecorder: View {
     let title: String
-    @Binding var spec: HotKeySpec
+    @Binding var spec: HotKeySpec?
+    /// 「なし」にできる（× で外す）。
+    var clearable = false
     let onRecording: (Bool) -> Void
     @State private var recording = false
     @State private var monitor: Any?
@@ -516,9 +524,9 @@ private struct ShortcutRecorder: View {
             Text(title)
             Spacer()
             Button { recording ? stop() : start() } label: {
-                Text(recording ? "キーを押してください…" : Self.symbols(spec))
-                    .font(.system(size: recording ? 13 : 17, weight: .medium))
-                    .foregroundStyle(recording ? Color.accentColor : .primary)
+                Text(recording ? "キーを押してください…" : spec.map(Self.symbols) ?? "なし（クリックして設定）")
+                    .font(.system(size: recording || spec == nil ? 13 : 17, weight: .medium))
+                    .foregroundStyle(recording ? Color.accentColor : spec == nil ? .secondary : .primary)
                     .frame(width: 260, height: 34)
                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(nsColor: .textBackgroundColor)))
                     .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -526,6 +534,16 @@ private struct ShortcutRecorder: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .overlay(alignment: .trailing) {
+                if clearable, spec != nil, !recording {
+                    Button { spec = nil } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("ショートカットを外す")
+                    .padding(.trailing, 10)
+                }
+            }
         }
         .onDisappear { stop() }
     }

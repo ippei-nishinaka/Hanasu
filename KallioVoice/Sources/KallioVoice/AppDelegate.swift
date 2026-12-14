@@ -30,6 +30,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var settings = Settings.load()
     var processor = PostProcessor.load()
     let paster = PasteHelper()
+    /// 貼った文の履歴（メモリの中だけ。ファイルにもログにも書かない。Issue #3）。
+    var history = InputHistory()
     let learner = CorrectionLearner()
     let candidates = CandidateStore()
     let prompt = CorrectionPrompt()
@@ -123,14 +125,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hotkeys.onEvent = { [weak self] action, phase in self?.handleHotKey(action, phase) }
         learner.onCorrections = { [weak self] found in self?.collect(found) }
         prompt.onAnswer = { [weak self] c, answer in self?.answer(c, answer) }
-        hotkeys.registerMain(normal: settings.normalHotKey, email: settings.emailHotKey, chat: settings.chatHotKey)
+        registerMainHotKeys()
         hud.model.onSelectMic = { [weak self] name in self?.switchMic(to: name) }
         hud.model.onOpenSettings = { [weak self] in self?.openSettingsWindow() }
         watchEscapeInMenus()
         configureLLM()
         applyLaunchAtLogin()
         applyDebugMode()
-        AppLog.write("起動 activation=\(settings.activation.rawValue) normal=\(settings.normalHotKey) email=\(settings.emailHotKey) chat=\(settings.chatHotKey)")
+        AppLog.write("起動 activation=\(settings.activation.rawValue) normal=\(settings.normalHotKey) email=\(settings.emailHotKey) chat=\(settings.chatHotKey) pasteLast=\(settings.pasteLastHotKey.map(\.description) ?? "なし")")
 
         Task {
             if permissions.microphone == .notDetermined { _ = await permissions.requestMicrophone() }
@@ -177,6 +179,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             if reviewContinuation != nil { finishReview(true) } else { stop() }
         case .delete:
             handleDeleteKey(phase)
+        case .pasteLast:
+            // 直前の入力を貼り直す（トグル・ホールドどちらでも、押したら1回）。
+            if phase == .tap { pasteFromHistory(0, paste: true) }
         case .normal, .email, .chat:
             let mode: Mode = action == .email ? .email : action == .chat ? .chat : .normal
             switch (settings.activation, phase) {
