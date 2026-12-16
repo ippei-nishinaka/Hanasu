@@ -157,6 +157,7 @@ private struct SettingsView: View {
     let onCancel: () -> Void
 
     @State private var pane: Pane = .general
+    @State private var activeRecorder: String?
     @State private var confirmClear = false
     @State private var confirmReset = false
     @State private var clearedMessage: String?
@@ -276,11 +277,11 @@ private struct SettingsView: View {
                     Toggle("", isOn: $settings.launchAtLogin).toggleStyle(.switch).labelsHidden()
                 }
             }
-            Card("ショートカット", footer: "欄をクリックしてキーを押すと変更できます。右Command のような修飾キー1つだけ（押して離す）、Shift を押しながら右Command のような組み合わせ、Option＋Space のような組み合わせを使えます。Esc でやめます。録音中は Enter で確定、Esc でキャンセルします。メール返信は、返信するメールの文を選んでから押すと、その文に返信します（選ばなければ要点だけで作ります）。下書きが出たら、返信を書く欄をクリックして Enter で貼ります。チャットは用件だけで、呼びかけ・挨拶・結びは付けません。入力欄にカーソルが無くて貼れなかったときは、入力欄をクリックしてから「直前の入力を貼り直す」か、メニューバーの「最近の入力」で貼り直せます（履歴はアプリを終了すると消えます）。") {
-                ShortcutRecorder(title: "音声入力の開始・停止", spec: required($settings.normalHotKey), onRecording: onRecording)
-                ShortcutRecorder(title: "メール返信（宛名・名乗り・署名つき）", spec: required($settings.emailHotKey), onRecording: onRecording)
-                ShortcutRecorder(title: "チャット（用件だけ）", spec: required($settings.chatHotKey), onRecording: onRecording)
-                ShortcutRecorder(title: "直前の入力を貼り直す", spec: $settings.pasteLastHotKey, clearable: true, onRecording: onRecording)
+            Card("ショートカット", footer: "欄をクリックしてキーを押すと変更できます。同じキーを続けて押すと連続押し（右⌘ ×2、右⌘ ×3 など）として記録します。右Command のような修飾キー1つだけ（押して離す）、Shift を押しながら右Command のような組み合わせ、Option＋Space のような組み合わせを使えます。Esc でやめます。録音中は Enter（または開始と同じショートカット）で確定、Esc でキャンセルします。メール返信は、返信するメールの文を選んでから押すと、その文に返信します（選ばなければ要点だけで作ります）。下書きが出たら、返信を書く欄をクリックして Enter で貼ります。チャットは用件だけで、呼びかけ・挨拶・結びは付けません。入力欄にカーソルが無くて貼れなかったときは、入力欄をクリックしてから「直前の入力を貼り直す」か、メニューバーの「最近の入力」で貼り直せます（履歴はアプリを終了すると消えます）。") {
+                ShortcutRecorder(title: "音声入力の開始・停止", spec: required($settings.normalHotKey), activeRecorder: $activeRecorder, onRecording: onRecording)
+                ShortcutRecorder(title: "メール返信（宛名・名乗り・署名つき）", spec: required($settings.emailHotKey), activeRecorder: $activeRecorder, onRecording: onRecording)
+                ShortcutRecorder(title: "チャット（用件だけ）", spec: required($settings.chatHotKey), activeRecorder: $activeRecorder, onRecording: onRecording)
+                ShortcutRecorder(title: "直前の入力を貼り直す", spec: $settings.pasteLastHotKey, clearable: true, activeRecorder: $activeRecorder, onRecording: onRecording)
             }
             Card("マイク") {
                 Row(title: "使うマイク") {
@@ -394,7 +395,7 @@ private struct SettingsView: View {
 
     private var sameShortcut: Bool {
         let keys = ([settings.normalHotKey, settings.emailHotKey, settings.chatHotKey] + [settings.pasteLastHotKey].compactMap { $0 })
-            .map { "\($0.key.lowercased())|\($0.modifiers.map { $0.lowercased() }.sorted())" }
+            .map(\.normalizedIdentity)
         return Set(keys).count < keys.count
     }
 
@@ -505,27 +506,36 @@ private struct DictionaryEditor: View {
     }
 }
 
-/// ショートカットを記録する欄。押されたキーを HotKeySpec にする（修飾キー単体、または修飾キー＋キー）。
+/// ショートカットを記録する欄。押されたキーを HotKeySpec にする（修飾キー単体、または修飾キー＋キー。続けて押すと連続押し）。
 private struct ShortcutRecorder: View {
     let title: String
     @Binding var spec: HotKeySpec?
     /// 「なし」にできる（× で外す）。
     var clearable = false
+    @Binding var activeRecorder: String?
     let onRecording: (Bool) -> Void
     @State private var recording = false
     @State private var monitor: Any?
-    /// 修飾キーだけの候補（押してから、他のキーを挟まずに離したら確定）。最後に押した修飾キーがキー、先に押していたものが修飾キー
+    @State private var originalSpec: HotKeySpec?
+    /// 記録中に押されたキーと連続回数（同じキーを続けて押すたびに増え、しばらく押さなければ確定して閉じる）。
+    @State private var stagedKey: String?
+    @State private var stagedModifiers: [String] = []
+    @State private var stagedCount = 0
+    @State private var finalizeTimer: Timer?
+    /// 修飾キーだけの候補（押してから、他のキーを挟まずに離したら1回と数える）。最後に押した修飾キーがキー、先に押していたものが修飾キー
     /// （Shift を押したまま右Command → 「Shift＋右Command」）。
     @State private var pendingModifier: String?
     @State private var pendingOthers: [String] = []
+
+    private static let consecutiveWindow: TimeInterval = 0.45
 
     var body: some View {
         HStack {
             Text(title)
             Spacer()
             Button { recording ? stop() : start() } label: {
-                Text(recording ? "キーを押してください…" : spec.map(Self.symbols) ?? "なし（クリックして設定）")
-                    .font(.system(size: recording || spec == nil ? 13 : 17, weight: .medium))
+                Text(labelText)
+                    .font(.system(size: (recording && stagedCount == 0) || (!recording && spec == nil) ? 13 : 17, weight: .medium))
                     .foregroundStyle(recording ? Color.accentColor : spec == nil ? .secondary : .primary)
                     .frame(width: 260, height: 34)
                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(nsColor: .textBackgroundColor)))
@@ -545,22 +555,31 @@ private struct ShortcutRecorder: View {
                 }
             }
         }
+        .onChange(of: activeRecorder) { _, current in
+            if recording, current != title { stop(notify: false) }
+        }
         .onDisappear { stop() }
     }
 
-    /// 欄に出す記号（「右⌘」「⇧ 右⌘」「⌥ Space」）。
-    static func symbols(_ spec: HotKeySpec) -> String {
-        let mod = ["control": "⌃", "ctrl": "⌃", "option": "⌥", "opt": "⌥", "alt": "⌥", "shift": "⇧", "command": "⌘", "cmd": "⌘"]
-        var key = spec.key.lowercased()
-        var side = ""
-        if key.hasPrefix("right") { side = "右"; key.removeFirst(5) } else if key.hasPrefix("left") { side = "左"; key.removeFirst(4) }
-        let keyName = mod[key].map { side + $0 } ?? (key.count == 1 ? key.uppercased() : key.capitalized)
-        return (spec.modifiers.map { mod[$0.lowercased()] ?? $0 } + [keyName]).joined(separator: " ")
+    private var labelText: String {
+        if recording {
+            return stagedCount > 0 ? (spec.map(Self.symbols) ?? "キーを押してください…") : "キーを押してください…"
+        }
+        return spec.map(Self.symbols) ?? "なし（クリックして設定）"
     }
 
+    /// 欄に出す記号（「右⌘」「右⌘ ×2」「⇧ 右⌘」「⌥ Space」）。
+    static func symbols(_ spec: HotKeySpec) -> String { spec.symbols() }
+
     private func start() {
-        recording = true
+        originalSpec = spec
+        stagedKey = nil
+        stagedModifiers = []
+        stagedCount = 0
         pendingModifier = nil
+        pendingOthers = []
+        recording = true
+        activeRecorder = title
         onRecording(true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { e in
             onMain { handle(e) }
@@ -568,41 +587,85 @@ private struct ShortcutRecorder: View {
         }
     }
 
-    private func stop() {
+    private func stop(notify: Bool = true) {
         guard recording else { return }
+        finalizeTimer?.invalidate()
+        finalizeTimer = nil
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         recording = false
         pendingModifier = nil
-        onRecording(false)
+        pendingOthers = []
+        stagedKey = nil
+        stagedModifiers = []
+        stagedCount = 0
+        if activeRecorder == title { activeRecorder = nil }
+        if notify { onRecording(false) }
+    }
+
+    private func recordPress(key: String, modifiers: [String]) {
+        if stagedKey == key, stagedModifiers == modifiers {
+            stagedCount += 1
+        } else {
+            stagedKey = key
+            stagedModifiers = modifiers
+            stagedCount = 1
+        }
+        spec = HotKeySpec(key: key, modifiers: modifiers, count: stagedCount)
+        scheduleFinalize()
+    }
+
+    private func scheduleFinalize() {
+        finalizeTimer?.invalidate()
+        finalizeTimer = Timer.scheduledTimer(withTimeInterval: Self.consecutiveWindow, repeats: false) { _ in
+            onMain { stop() }
+        }
     }
 
     private func handle(_ e: NSEvent) {
         if e.type == .keyDown {
+            if e.isARepeat { return }
             pendingModifier = nil
-            if Int(e.keyCode) == kVK_Escape { stop(); return }
+            pendingOthers = []
+            if Int(e.keyCode) == kVK_Escape {
+                spec = originalSpec
+                stop()
+                return
+            }
             guard let key = HotKeyManager.keyCodes.first(where: { $0.value == UInt32(e.keyCode) && $0.key != "esc" })?.key
             else { NSSound.beep(); return }
             let mods = Self.modifierNames(e.modifierFlags)
             // 修飾キーなしで使えるのはファンクションキーだけ（普通の文字キーを奪わないため）。
-            guard !mods.isEmpty || key.hasPrefix("f") && key.count > 1 else { NSSound.beep(); return }
-            spec = HotKeySpec(key: key, modifiers: mods)
-            stop()
+            guard !mods.isEmpty || (key.hasPrefix("f") && key.count > 1) else { NSSound.beep(); return }
+            recordPress(key: key, modifiers: mods)
             return
         }
-        // flagsChanged：修飾キー1つだけを押して、そのまま離したら確定する。
+        // flagsChanged：修飾キーを押して、他のキーを挟まずに離したら1回と数える。続けて押すと連続押しになる。
         let name = HotKeyManager.modifierKeyTable.first(where: { $0.value.0 == e.keyCode && !$0.key.hasSuffix("cmd") })?.key
         let flags = e.modifierFlags.intersection([.command, .option, .control, .shift])
-        if let name, let (_, mask) = HotKeyManager.modifierKeyTable[name], e.modifierFlags.rawValue & mask != 0 {
-            let own = name.contains("command") ? "command" : name.contains("option") ? "option" : name.contains("shift") ? "shift" : "control"
-            let others = Self.modifierNames(flags).filter { $0 != own }
-            pendingModifier = others.count <= 2 ? name : nil
-            pendingOthers = others
-        } else if flags.isEmpty, let p = pendingModifier {
-            spec = HotKeySpec(key: p, modifiers: pendingOthers)
-            stop()
-        } else {
-            pendingModifier = nil
+        if let name, let (_, mask) = HotKeyManager.modifierKeyTable[name] {
+            let isDown = e.modifierFlags.rawValue & mask != 0
+            if isDown {
+                let own = name.contains("command") ? "command" : name.contains("option") ? "option" : name.contains("shift") ? "shift" : "control"
+                let others = Self.modifierNames(flags).filter { $0 != own }
+                if others.count <= 2 {
+                    pendingModifier = name
+                    pendingOthers = others
+                    // 次のタップを押している途中で確定タイマーが切れないよう、離すまで止めておく。
+                    finalizeTimer?.invalidate()
+                } else {
+                    pendingModifier = nil
+                    pendingOthers = []
+                    if stagedCount > 0 { scheduleFinalize() }
+                }
+            } else if pendingModifier == name {
+                let others = pendingOthers
+                pendingModifier = nil
+                pendingOthers = []
+                recordPress(key: name, modifiers: others)
+            } else if flags.isEmpty, stagedCount > 0 {
+                scheduleFinalize()
+            }
         }
     }
 
@@ -615,17 +678,8 @@ private struct ShortcutRecorder: View {
         return m
     }
 
-    /// 表示用の名前（「右Command」「Option＋Space」）。
-    static func name(_ spec: HotKeySpec) -> String {
-        let sides = ["right": "右", "left": "左"]
-        let mods = ["command": "Command", "cmd": "Command", "option": "Option", "opt": "Option", "alt": "Option",
-                    "shift": "Shift", "control": "Control", "ctrl": "Control"]
-        var key = spec.key.lowercased()
-        var prefix = ""
-        for (en, ja) in sides where key.hasPrefix(en) { prefix = ja; key.removeFirst(en.count) }
-        let keyName = mods[key].map { prefix + $0 } ?? (key.count == 1 ? key.uppercased() : key.capitalized)
-        return (spec.modifiers.map { mods[$0.lowercased()] ?? $0 } + [keyName]).joined(separator: "＋")
-    }
+    /// 表示用の名前（「右Command」「右Command ×2」「Option＋Space」）。
+    static func name(_ spec: HotKeySpec) -> String { spec.displayName() }
 }
 
 /// TextEditor が空のときに出す薄い字の例（TextEditor には placeholder が無いため）。クリックは下の欄に通す。

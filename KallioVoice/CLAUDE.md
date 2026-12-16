@@ -23,13 +23,13 @@ Aqua Voice と同等の音声入力を、完全ローカルで実現する macOS
 
 ## 構成要素
 1. **HotKeyManager**：グローバルホットキー。
-   - 通常モード：右Command 単体のタップ（仕様当初は Option+Space。他のツールと被るため変更した）
+   - 通常モード：右Command 単体の2回連続タップ（仕様当初は Option+Space、その後 右Command 1回。誤起動を防ぐため2回連続に変更した。Issue #5）
    - メール返信モード：Shift を押しながら右Command をタップ
    - チャットモード：Option を押しながら右Command をタップ（2026-12-09）
    - 動作は、押すたびに開始・停止するトグル方式と、押している間だけ録音するホールド方式の両方に対応する。
    - 録音中に Esc でキャンセル、Enter（テンキーの Enter も）で録音を終えて貼り付ける（2026-12-05）。録音中に Delete で、HUD に見えている最後の1文字を消す（押し続けると 0.45秒後から 0.06秒ごとに繰り返す。2026-12-08）。
    - 右Command と左Command は、キーコード（右 54）と左右を区別するフラグ（NX_DEVICERCMDKEYMASK 0x10）で見分けており、左Command では始まらない。確かめやすいよう、録音を始めるたびに `app.log` に「録音開始 mode=…」を書く。
-   - キーの割り当ては設定で変更できるようにする。
+   - キーの割り当てと連続押しの回数（1回・2回・3回…）は設定で変更できるようにする。
 2. **PermissionManager**：マイクとアクセシビリティの権限を確認する。権限がない場合は、システム設定の該当画面へ案内するUIを出す。
 3. **AudioCapture**：AVAudioEngine でマイクから取り込み、SpeechAnalyzer に流し込む。
 4. **OverlayHUD**：NSPanel + SwiftUI で、半透明のフローティング表示を画面下部中央に出す。仮の認識結果（volatile）は薄い色、確定した結果は通常の色で表示する。フォーカスは奪わない。横幅 960pt・最大20行（2026-12-03 に 640pt・4行から広げた）。上の行に「聞き取り中（Enterで確定・Escでキャンセル）」、右上にマイク名（押すとメニューでマイクの一覧が出て、選ぶと切り替わる。録音中ならその場でつなぎ直し、settings.json にも書く。メニューが開いている間は Carbon のホットキー〔Esc〕が届かず、閉じた後に遅れて届いて HUD が閉じていたので、録音中にメニューが開いている間だけ `CGEventSource.keyState` で Esc を30msごとに見て、押されたらメニューを閉じてキャンセルする。一覧をカードの中に広げる形も試したが、ユーザーはメニューのほうがよいと言った）と設定のアイコン（⚙）を出す。メール返信モードのときだけ先頭に「メール返信・」を付ける（以前は通常モードでも「通常」と出ていてわかりにくかった）。カードの上だけクリックを受け、透明な部分は素通りする（マウスの位置を 80ms ごとに見て `ignoresMouseEvents` を切り替える）。何も聞き取れずに止めたとき（話さずにもう一度押したなど）は、「（認識結果なし）」を出さずにキャンセルと同じく閉じる。録音の開始・終了で、macOS の音声入力と同じ音（`/System/Library/Components/CoreAudio.component/Contents/SharedSupport/SystemSounds/system/begin_record.caf`・`end_record.caf`）を常に鳴らす（テスト音声のときは鳴らさない。最初の Tink・Pop はユーザーに不評だった）。
@@ -100,7 +100,7 @@ KallioVoice/                ← 2026-12-05 に旧名 LocalVoice から改名
     ├── AppDelegate+Menu.swift        # メニューバー、マイクの切り替え、HUD のメニューの Esc、設定画面、音
     ├── AppDelegate+History.swift     # 貼った文の履歴（メニューの「最近の入力」、貼り直しのショートカット、kalliovoice://history）
     ├── InputHistory.swift          # 貼った文の履歴（メモリの中だけ、新しい順に20件。Issue #3）
-    ├── HotKeyManager.swift, PermissionManager.swift
+    ├── HotKeyManager.swift, HotKeyTapTracker.swift, PermissionManager.swift
     ├── AudioCapture.swift, AudioDevices.swift, AudioFileFeeder.swift
     ├── TranscriptionEngine.swift, OverlayHUD.swift
     ├── PostProcessor.swift, PasteHelper.swift, LatencyLogger.swift
@@ -122,7 +122,7 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
 メニューバーのアイコンは声の波形（待機中 `waveform`、聞き取り中は赤い丸に白い波形の `waveform.circle.fill`〔色をそのまま描く。contentTintColor で赤くすると暗いメニューバーで黒くつぶれた〕、確定中 `waveform.circle`）。macOS のマイクの表示と同じ `mic` だと見分けがつかなかったため（2026-12-03）。
 設定ファイルは `~/Library/Application Support/KallioVoice/` に置き、メニューバーから開ける。
 - `settings.json`：ホットキー、トグル/ホールド、`inputDevice`、`restoreClipboard`、`refineCorrections`（言い直しの清書のオン・オフ、既定はオン）、`llmTimeoutMs`、`correctionWords`、`screenTerms`（画面の言葉に表記をそろえる：カタカナを英字語に、読みが同じ語を画面の日本語の言葉に。既定はオン）、`screenTermsScope`（`all`：全ディスプレイの見えている窓〔既定〕、`front`：前面アプリだけ）、`screenOCR`（画面の OCR で補う。既定はオン、画面収録の許可が無ければ使わない）、`recognizer`（認識の方式。`hybrid`〔既定〕、`speech`、`speechFast`、`dictation`。開発用で設定画面には出さない）
-- 設定画面（メニューの「設定…」、HUD の ⚙、`kalliovoice://settings`）：ショートカット（「変更…」を押してキーを押すと記録する。修飾キー1つだけを押して離すか、修飾キー＋キー。修飾キーなしはファンクションキーだけ。記録している間は今のホットキーを外す。メール・チャット返信のキーも設定画面で変えられる〔2026-12-07〕。修飾キー同士の組み合わせ〔Shift＋右Command〕も記録できる。2つが同じなら保存できない）、一般（ログイン時に起動）、マイク、言い直しの清書、画面の言葉に表記をそろえる、辞書（よみがな・言葉）を見て直せる。「保存」で settings.json と dictionary.json（words だけ。以前の形式の replace は残す）に書き、読み直す。
+- 設定画面（メニューの「設定…」、HUD の ⚙、`kalliovoice://settings`）：ショートカット（欄を押してキーを押すと記録する。同じキーを続けて押すと連続押し〔右⌘ ×2 など〕になる。修飾キー1つだけを押して離すか、修飾キー＋キー。修飾キーなしはファンクションキーだけ。記録している間は今のホットキーを外す。メール・チャット返信のキーも設定画面で変えられる〔2026-12-07〕。修飾キー同士の組み合わせ〔Shift＋右Command〕も記録できる。同じキーと回数が2つあれば保存できない）、一般（ログイン時に起動）、マイク、言い直しの清書、画面の言葉に表記をそろえる、辞書（よみがな・言葉）を見て直せる。「保存」で settings.json と dictionary.json（words だけ。以前の形式の replace は残す）に書き、読み直す。
 - `llmModel`（清書に使うモデル。空なら Apple、ファイル名なら Models フォルダの .gguf。設定画面の「モデル」で選ぶ。2026-12-05）
 - `launchAtLogin`（Mac にログインしたときに自動で起動する。既定はオン。`SMAppService.mainApp` でログイン項目に登録する。設定画面の「一般」で切り替える。2026-12-05）
 - `dictionary.json`, `fillers.json`, `candidates.json`（辞書の候補）
@@ -364,3 +364,7 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
   - 呼び出し方（`AppDelegate+History.swift`）：メニューバーの「最近の入力」（時刻と先頭30文字。選ぶと 80ms 待ってメニューが閉じてから、カーソルの位置に貼る。クリップボードは元に戻さない。録音中・確定中は選べない。「履歴を消す」）。ショートカット「直前の入力を貼り直す」（`pasteLastHotKey`、既定は nil＝なし。設定画面の一般 › ショートカットで記録し、× で外す。ほかの3つと同じなら保存できない）。`kalliovoice://history?paste=1&n=1`（paste を付けなければクリップボードに入れるだけ）。パスワード欄には貼らずクリップボードに入れる。
   - 貼る直前に入力欄の外かを見て ⌘V を送らない案は、Chrome・Electron で入力欄を見分けられず、誤って貼らないと今より悪くなるので入れていない（後回し）。
   - テスト：単体テスト `Tests/InputHistory`（11件、test-phonetic.sh の8つ目）。テスト音声2本を流して履歴に2件、`history?n=2`・`history` でクリップボードに入る文の文字数が古い順・新しい順に合い、同じ文をもう一度流すと先頭に移る、無い番号は app.log に「履歴に 5番目が無い（2件）」。実際の入力欄に貼る・メニューから選ぶ・ショートカット・設定画面の欄は、ユーザーの確認待ち（テスト音声は ⌘V を送らないため）。
+- **起動ショートカットを右Command の2回連続にし、設定でも連続押しを記録できるようにする（2026-12-16、Issue #5）**：右Command 1回だと誤って始まることが多いため、`normalHotKey` の既定を右Command 2回連続（`count: 2`、表示は「右⌘ ×2」）に変えた。
+  - `HotKeySpec` に連続回数 `count`（既定 1）を持たせ、既存の `settings.json` で `normalHotKey` に `count` が無く旧既定（右Command 1回）のままなら、読み込み時に自動で2回連続へ移行して書き戻す（あとから設定画面で右Command 1回に変えて保存したときは `"count": 1` が書かれるので上書きしない）。
+  - `HotKeyTapTracker`（Foundation だけ）：前のタップを離してから 0.40秒以内に次を押した連続押し（途中のタップの押下は 0.45秒以内）だけを数え、間の別キー押下や長押し・Caps Lock 割り当てでは発火しない。トグル方式は開始・停止とも設定した回数（または Enter）で動き、ホールド方式も設定回数目の押下中だけ録音する。同じキーに2回と3回の両方が割り当てられているときだけ、短いほうを 0.40秒保留して見分ける（通常は待ち時間なし）。
+  - 設定画面の `ShortcutRecorder`：記録中に同じキーを続けて押した回数（2回・3回…）をそのまま記録し、0.45秒押さなければ確定する（Esc で元の設定に戻す）。単体テスト `Tests/HotKeyTapTracker`（test-phonetic.sh の9つ目）。

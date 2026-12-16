@@ -47,15 +47,15 @@ open build/KallioVoice.app
 
 | 操作 | キー |
 |---|---|
-| 音声入力の開始・停止 | 右Command をタップ（トグル） |
+| 音声入力の開始・停止 | 右Command を2回続けてタップ（トグル） |
 | メール返信 | Shift を押しながら右Command |
 | チャット（用件だけ） | Option を押しながら右Command |
-| 録音を終えて貼り付け | Enter（もう一度ショートカットでも可） |
+| 録音を終えて貼り付け | Enter（もう一度ショートカット〔右Command 2回など〕でも可） |
 | 認識した文を1文字消す（録音中。押し続けると続けて消す） | Delete |
 | キャンセル | Esc |
 | 直前の入力を貼り直す | 既定はなし（設定画面で決める） |
 
-ショートカットは メニューバーの KallioVoice ›「設定…」で変えられる。押している間だけ録音する方式（ホールド）にもできる（settings.json の `activation`）。
+ショートカットは メニューバーの KallioVoice ›「設定…」で変えられる（記録欄で同じキーを続けて押すと、2回・3回などの連続押しになる）。押している間だけ録音する方式（ホールド）にもできる（settings.json の `activation`）。
 
 ### 言い直し
 
@@ -93,7 +93,7 @@ LLM で書き直さず、先頭の呼びかけ・宛先（「田中さん、」�
 
 ### 設定画面（メニュー ›「設定…」）
 
-- **ショートカット**：音声入力、メール返信、チャット、直前の入力を貼り直す（× で外す）
+- **ショートカット**：音声入力、メール返信、チャット、直前の入力を貼り直す（× で外す）。続けて押すと連続押し（右⌘ ×2 など）として記録できる
 - **メール返信**：名乗り（挨拶の直後に入る）と署名（最後にそのまま付く）
 - **一般**：ログイン時に自動で起動する
 - **マイク**
@@ -119,7 +119,7 @@ LLM で書き直さず、先頭の呼びかけ・宛先（「田中さん、」�
 ## 開発
 
 ```bash
-./scripts/test-phonetic.sh   # 照合・言い直し・改行・安全策・Delete・チャット・履歴の単体テスト
+./scripts/test-phonetic.sh   # 照合・言い直し・改行・安全策・Delete・チャット・履歴・ホットキー連続押しの単体テスト
 open -g "kalliovoice://testfile?path=/abs/TestAudio/k11.aiff&screen=/abs/TestAudio/screen.txt"   # 音声ファイルを流して試す
 open -g "kalliovoice://testfile?mode=email&path=/abs/要点.aiff&reply=/abs/メール.txt"          # メール返信を試す（reply=選んだ文の代わり）
 open -g "kalliovoice://testfile?mode=email&path=/abs/要点.aiff&review=1"                        # 下書きを HUD に出して待つ。答えは kalliovoice://review?ok=1（貼る）|ok=0（やめる）

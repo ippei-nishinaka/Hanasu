@@ -28,3 +28,6 @@ swiftc -O Sources/KallioVoice/ChatReplyCleaner.swift Tests/ChatReplyCleaner/main
 OUT8="${TMPDIR:-/tmp}/kalliovoice-history-test"
 swiftc -O Sources/KallioVoice/InputHistory.swift Tests/InputHistory/main.swift -o "$OUT8"
 "$OUT8"
+OUT9="${TMPDIR:-/tmp}/kalliovoice-hotkey-test"
+swiftc -O Sources/KallioVoice/HotKeyTapTracker.swift Tests/HotKeyTapTracker/main.swift -o "$OUT9"
+"$OUT9"

@@ -9,8 +9,8 @@ struct Settings: Codable, Sendable {
     }
 
     var activation: Activation = .toggle
-    /// key には通常のキー（"space" など）か、修飾キー単体（"rightcommand" など）を書ける。
-    var normalHotKey = HotKeySpec(key: "rightcommand", modifiers: [])
+    /// key には通常のキー（"space" など）か、修飾キー単体（"rightcommand" など）を書ける。既定は誤起動を防ぐため右Command の2回連続（Issue #5）。
+    var normalHotKey = HotKeySpec(key: "rightcommand", modifiers: [], count: 2)
     var emailHotKey = HotKeySpec(key: "rightcommand", modifiers: ["shift"])
     /// チャット（Teams・Slack など。話した用件だけを貼る。呼びかけ・挨拶・結びは外す）。
     var chatHotKey = HotKeySpec(key: "rightcommand", modifiers: ["option"])
@@ -66,10 +66,21 @@ struct Settings: Codable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = Settings()
         activation = try c.decodeIfPresent(Activation.self, forKey: .activation) ?? d.activation
-        normalHotKey = try c.decodeIfPresent(HotKeySpec.self, forKey: .normalHotKey) ?? d.normalHotKey
         emailHotKey = try c.decodeIfPresent(HotKeySpec.self, forKey: .emailHotKey) ?? d.emailHotKey
         chatHotKey = try c.decodeIfPresent(HotKeySpec.self, forKey: .chatHotKey) ?? d.chatHotKey
         pasteLastHotKey = try c.decodeIfPresent(HotKeySpec.self, forKey: .pasteLastHotKey) ?? d.pasteLastHotKey
+        if let decoded = try c.decodeIfPresent(HotKeySpec.self, forKey: .normalHotKey) {
+            let hasCount = (try? c.nestedContainer(keyedBy: HotKeySpec.CodingKeys.self, forKey: .normalHotKey).contains(.count)) ?? false
+            let (migrated, didMigrate) = HotKeySpec.migrateLegacyNormal(decoded, hasCountKey: hasCount)
+            let others = [emailHotKey, chatHotKey] + [pasteLastHotKey].compactMap { $0 }
+            if didMigrate, !others.contains(where: { $0.normalizedIdentity == migrated.normalizedIdentity }) {
+                normalHotKey = migrated
+            } else {
+                normalHotKey = decoded
+            }
+        } else {
+            normalHotKey = d.normalHotKey
+        }
         inputDevice = try c.decodeIfPresent(String.self, forKey: .inputDevice) ?? d.inputDevice
         restoreClipboard = try c.decodeIfPresent(Bool.self, forKey: .restoreClipboard) ?? d.restoreClipboard
         refineCorrections = try c.decodeIfPresent(Bool.self, forKey: .refineCorrections) ?? d.refineCorrections
@@ -104,11 +115,18 @@ struct Settings: Codable, Sendable {
         catch { AppLog.write("settings.json の書き込みに失敗: \(error)") }
     }
 
-    /// 読み込む。ファイルが無ければ既定値で作る。
+    /// 読み込む。ファイルが無ければ既定値で作る。旧既定（右Command 1回）から右Command 2回に移行したときは書き戻す。
     static func load() -> Settings {
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         if let data = try? Data(contentsOf: fileURL) {
-            do { return try JSONDecoder().decode(Settings.self, from: data) }
+            do {
+                let s = try JSONDecoder().decode(Settings.self, from: data)
+                if Self.lacksNormalHotKeyCount(in: data), s.normalHotKey.count == 2 {
+                    s.save()
+                    AppLog.write("通常ショートカットを旧既定（右Command 1回）から右Command 2回に移行した")
+                }
+                return s
+            }
             catch { AppLog.write("settings.json の読み込みに失敗: \(error)") }
             return Settings()
         }
@@ -118,12 +136,12 @@ struct Settings: Codable, Sendable {
         try? enc.encode(s).write(to: fileURL)
         return s
     }
-}
 
-struct HotKeySpec: Codable, Sendable, CustomStringConvertible {
-    var key: String
-    var modifiers: [String]
-    var description: String { (modifiers + [key]).joined(separator: "+") }
+    private static func lacksNormalHotKeyCount(in data: Data) -> Bool {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let normal = root["normalHotKey"] as? [String: Any] else { return false }
+        return normal["count"] == nil
+    }
 }
 
 /// ~/Library/Application Support/KallioVoice/app.log に追記する（認識したテキストは書かない）。
