@@ -5,24 +5,14 @@ import Carbon.HIToolbox
 extension AppDelegate {
     // MARK: - メニュー
 
-    /// メニューバーのアイコン。macOS のマイクの表示と見分けがつくよう、声の波形を使う。
-    /// 待機中は波形、聞き取り中は赤い丸に白い波形、確定中は丸で囲んだ波形。
-    /// 聞き取り中は色をそのまま描く（contentTintColor で赤くすると、暗いメニューバーの上で黒くつぶれた）。
-    /// それ以外はテンプレート画像にして、メニューバーの明るさに合わせて色を変えてもらう。
+    /// メニューバーのアイコン。卓上のマイクの形（MenuBarIcon で描く。Issue #6）。
+    /// 待機中はマイク、聞き取り中は赤い丸に白いマイク、確定中は丸で囲んだマイク。
     func updateIcon() {
-        let image: NSImage?
+        let image: NSImage
         switch state {
-        case .idle:
-            image = NSImage(systemSymbolName: "waveform", accessibilityDescription: "KallioVoice")
-            image?.isTemplate = true
-        case .recording:
-            let config = NSImage.SymbolConfiguration(paletteColors: [.white, .systemRed])
-            image = NSImage(systemSymbolName: "waveform.circle.fill", accessibilityDescription: "KallioVoice 聞き取り中")?
-                .withSymbolConfiguration(config)
-            image?.isTemplate = false
-        case .finishing:
-            image = NSImage(systemSymbolName: "waveform.circle", accessibilityDescription: "KallioVoice 確定中")
-            image?.isTemplate = true
+        case .idle: image = MenuBarIcon.idle()
+        case .recording: image = MenuBarIcon.recording()
+        case .finishing: image = MenuBarIcon.finishing()
         }
         statusItem.button?.image = image
     }

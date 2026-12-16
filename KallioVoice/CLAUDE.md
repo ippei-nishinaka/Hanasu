@@ -103,6 +103,7 @@ KallioVoice/                ← 2026-12-05 に旧名 LocalVoice から改名
     ├── HotKeyManager.swift, HotKeyTapTracker.swift, PermissionManager.swift
     ├── AudioCapture.swift, AudioDevices.swift, AudioFileFeeder.swift
     ├── TranscriptionEngine.swift, OverlayHUD.swift
+    ├── MenuBarIcon.swift           # メニューバーのアイコン（卓上のマイクを描く。Issue #6）
     ├── PostProcessor.swift, PasteHelper.swift, LatencyLogger.swift
     ├── DeleteTracker.swift         # 録音中に Delete で消した文字を、認識の書き換え後も消したままにする
     ├── ChatReplyCleaner.swift      # チャットで、先頭の呼びかけ・宛先・挨拶と末尾の結びを外す
@@ -119,7 +120,7 @@ KallioVoice/                ← 2026-12-05 に旧名 LocalVoice から改名
     └── LlamaModel.swift            # .gguf のモデルを llama.cpp で動かす（設定の「モデル」で選んだときだけ、2026-12-05）
 Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための計測ツール（アプリには入れない、2026-12-05）
 ```
-メニューバーのアイコンは声の波形（待機中 `waveform`、聞き取り中は赤い丸に白い波形の `waveform.circle.fill`〔色をそのまま描く。contentTintColor で赤くすると暗いメニューバーで黒くつぶれた〕、確定中 `waveform.circle`）。macOS のマイクの表示と同じ `mic` だと見分けがつかなかったため（2026-12-03）。
+メニューバーのアイコンは卓上のマイク（丸い頭に横2本のグリル、つば、下の丸い胴、短い脚、丸い台。ユーザーが Issue #6 に貼った卓上の USB マイクの写真をもとに `MenuBarIcon.swift` で描く。2026-12-17）。待機中はマイク（テンプレート画像）、聞き取り中は赤い丸に白いマイク（色をそのまま描く。contentTintColor で赤くすると暗いメニューバーで黒くつぶれた）、確定中は丸で囲んだマイク（テンプレート画像）。以前（2026-12-03〜）は声の波形（`waveform`）だった。SF Symbols の `mic`（U字の支え）は macOS のマイクの表示と見分けがつかなかったので使わない。
 設定ファイルは `~/Library/Application Support/KallioVoice/` に置き、メニューバーから開ける。
 - `settings.json`：ホットキー、トグル/ホールド、`inputDevice`、`restoreClipboard`、`refineCorrections`（言い直しの清書のオン・オフ、既定はオン）、`llmTimeoutMs`、`correctionWords`、`screenTerms`（画面の言葉に表記をそろえる：カタカナを英字語に、読みが同じ語を画面の日本語の言葉に。既定はオン）、`screenTermsScope`（`all`：全ディスプレイの見えている窓〔既定〕、`front`：前面アプリだけ）、`screenOCR`（画面の OCR で補う。既定はオン、画面収録の許可が無ければ使わない）、`recognizer`（認識の方式。`hybrid`〔既定〕、`speech`、`speechFast`、`dictation`。開発用で設定画面には出さない）
 - 設定画面（メニューの「設定…」、HUD の ⚙、`kalliovoice://settings`）：ショートカット（欄を押してキーを押すと記録する。同じキーを続けて押すと連続押し〔右⌘ ×2 など〕になる。修飾キー1つだけを押して離すか、修飾キー＋キー。修飾キーなしはファンクションキーだけ。記録している間は今のホットキーを外す。メール・チャット返信のキーも設定画面で変えられる〔2026-12-07〕。修飾キー同士の組み合わせ〔Shift＋右Command〕も記録できる。同じキーと回数が2つあれば保存できない）、一般（ログイン時に起動）、マイク、言い直しの清書、画面の言葉に表記をそろえる、辞書（よみがな・言葉）を見て直せる。「保存」で settings.json と dictionary.json（words だけ。以前の形式の replace は残す）に書き、読み直す。
