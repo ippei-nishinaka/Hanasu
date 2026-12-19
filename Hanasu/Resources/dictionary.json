@@ -35,6 +35,7 @@
     "Copirot": "Copilot",
     "Dynamics365": "Dynamics 365",
     "EntraID": "Entra ID",
+    "Eキャブ": "ECAB",
     "Git Bisect": "git bisect",
     "Git Blame": "git blame",
     "Git Branch": "git branch",
@@ -90,8 +91,16 @@
     "Glide Record": "GlideRecord",
     "Google workspace": "Google Workspace",
     "Googleワークスペース": "Google Workspace",
+    "ITIL4": "ITIL 4",
+    "ITIL4ファンデーション": "ITIL 4 Foundation",
+    "ITILファウンデーション": "ITIL Foundation",
+    "ITILファンデーション": "ITIL Foundation",
+    "ITILフォー": "ITIL 4",
     "ITオム": "ITOM",
     "ITサム": "ITAM",
+    "Itil": "ITIL",
+    "KEディービー": "KEDB",
+    "KEデービー": "KEDB",
     "MIDサーバ": "MID Server",
     "MIDサーバー": "MID Server",
     "Microsoft 365Copilot": "Microsoft 365 Copilot",
@@ -162,6 +171,30 @@
       "word": "ITIL"
     },
     {
+      "reading": "あいてぃるえきすぱーと",
+      "word": "ITIL Expert"
+    },
+    {
+      "reading": "あいてぃるふぁうんでーしょん",
+      "word": "ITIL Foundation"
+    },
+    {
+      "reading": "あいてぃるふぁんでーしょん",
+      "word": "ITIL Foundation"
+    },
+    {
+      "reading": "あいてぃるふぉー",
+      "word": "ITIL 4"
+    },
+    {
+      "reading": "あいてぃるぶいすりー",
+      "word": "ITIL v3"
+    },
+    {
+      "reading": "あいてぃるよん",
+      "word": "ITIL 4"
+    },
+    {
       "reading": "あいてぃーえすえむ",
       "word": "ITSM"
     },
@@ -192,6 +225,10 @@
     {
       "reading": "あうとるっく",
       "word": "Outlook"
+    },
+    {
+      "reading": "あくせろす",
+      "word": "AXELOS"
     },
     {
       "reading": "あじゅーる",
@@ -230,6 +267,14 @@
       "word": "Antigravity"
     },
     {
+      "reading": "あーるえふしー",
+      "word": "RFC"
+    },
+    {
+      "reading": "あーるしーえー",
+      "word": "RCA"
+    },
+    {
       "reading": "いあーす",
       "word": "IaaS"
     },
@@ -254,6 +299,10 @@
       "word": "ESM"
     },
     {
+      "reading": "いーきゃぶ",
+      "word": "ECAB"
+    },
+    {
       "reading": "えいちあーるえすでぃー",
       "word": "HRSD"
     },
@@ -266,12 +315,24 @@
       "word": "Excel"
     },
     {
+      "reading": "えすえるえむ",
+      "word": "SLM"
+    },
+    {
       "reading": "えすえるえー",
       "word": "SLA"
     },
     {
       "reading": "えすぴーえむ",
       "word": "SPM"
+    },
+    {
+      "reading": "えすぶいえす",
+      "word": "SVS"
+    },
+    {
+      "reading": "えっくすえるえー",
+      "word": "XLA"
     },
     {
       "reading": "えっちあーるえすでぃー",
@@ -284,6 +345,18 @@
     {
       "reading": "えむしーぴー",
       "word": "MCP"
+    },
+    {
+      "reading": "えむてぃーあーるえす",
+      "word": "MTRS"
+    },
+    {
+      "reading": "えむてぃーてぃーあーる",
+      "word": "MTTR"
+    },
+    {
+      "reading": "えむてぃーびーえふ",
+      "word": "MTBF"
     },
     {
       "reading": "えるだっぷ",
@@ -332,6 +405,10 @@
     {
       "reading": "えーぴーえむ",
       "word": "APM"
+    },
+    {
+      "reading": "おーえるえー",
+      "word": "OLA"
     },
     {
       "reading": "おーおーす",
@@ -384,6 +461,10 @@
     {
       "reading": "きっとわーくつりー",
       "word": "git worktree"
+    },
+    {
+      "reading": "きゃぶ",
+      "word": "CAB"
     },
     {
       "reading": "ぎっと",
@@ -494,6 +575,18 @@
       "word": "Google Workspace"
     },
     {
+      "reading": "けーいーでぃーびー",
+      "word": "KEDB"
+    },
+    {
+      "reading": "けーいーでーびー",
+      "word": "KEDB"
+    },
+    {
+      "reading": "けーぴーあい",
+      "word": "KPI"
+    },
+    {
       "reading": "こぱいろっと",
       "word": "Copilot"
     },
@@ -562,6 +655,10 @@
       "word": "Codex"
     },
     {
+      "reading": "さいあむ",
+      "word": "SIAM"
+    },
+    {
       "reading": "さぶすたっく",
       "word": "Substack"
     },
@@ -598,6 +695,14 @@
       "word": "SharePoint"
     },
     {
+      "reading": "しーえすあい",
+      "word": "CSI"
+    },
+    {
+      "reading": "しーえすえふ",
+      "word": "CSF"
+    },
+    {
       "reading": "しーえすえむ",
       "word": "CSM"
     },
@@ -606,12 +711,20 @@
       "word": "CSDM"
     },
     {
+      "reading": "しーえむえす",
+      "word": "CMS"
+    },
+    {
       "reading": "しーえむでぃーびー",
       "word": "CMDB"
     },
     {
       "reading": "しーえむでーびー",
       "word": "CMDB"
+    },
+    {
+      "reading": "しーえーびー",
+      "word": "CAB"
     },
     {
       "reading": "じぇみに",
@@ -632,6 +745,10 @@
     {
       "reading": "すとらてじっくぽーとふぉりおまねじめんと",
       "word": "Strategic Portfolio Management"
+    },
+    {
+      "reading": "すとらてじっくりーだー",
+      "word": "Strategic Leader"
     },
     {
       "reading": "すらっく",
@@ -680,6 +797,10 @@
     {
       "reading": "ちーむず",
       "word": "Teams"
+    },
+    {
+      "reading": "でぃーえむえる",
+      "word": "DML"
     },
     {
       "reading": "でぶおぷす",
@@ -802,8 +923,24 @@
       "word": "Viva Engage"
     },
     {
+      "reading": "びーあいえー",
+      "word": "BIA"
+    },
+    {
+      "reading": "びーあーるえむ",
+      "word": "BRM"
+    },
+    {
+      "reading": "ぴーあいあーる",
+      "word": "PIR"
+    },
+    {
       "reading": "ぴーぴーえむ",
       "word": "PPM"
+    },
+    {
+      "reading": "ぴーぷるさーと",
+      "word": "PeopleCert"
     },
     {
       "reading": "ふぃんおぷす",
@@ -870,6 +1007,10 @@
       "word": "Microsoft Loop"
     },
     {
+      "reading": "まねーじんぐぷろふぇっしょなる",
+      "word": "Managing Professional"
+    },
+    {
       "reading": "みっどさーばー",
       "word": "MID Server"
     },
@@ -896,6 +1037,10 @@
     {
       "reading": "らぷたーでぃーびー",
       "word": "RaptorDB"
+    },
+    {
+      "reading": "れいしー",
+      "word": "RACI"
     },
     {
       "reading": "わんどらいぶ",
