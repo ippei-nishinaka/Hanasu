@@ -19,7 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let permissions = PermissionManager()
     let hotkeys = HotKeyManager()
     let audio = AudioCapture()
-    /// 開発用：ここに録音を音声ファイルとして残す（kalliovoice://recordtests?on=1）。
+    /// 開発用：ここに録音を音声ファイルとして残す（kikitori://recordtests?on=1）。
     var recordDir: URL?
     let settingsWindow = SettingsWindow()
     /// 今の録音の音声の入口（録音中にマイクを切り替えるとき、同じ入口につなぎ直す）。
@@ -53,7 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var composing = false
     /// メール返信の下書きを HUD で見せて、Enter（貼る）か Esc（やめる）を待っている間の続き。
     var reviewContinuation: CheckedContinuation<Bool, Never>?
-    /// 開発用：テスト音声でも下書きを見せて待つ（kalliovoice://testfile?…&review=1、答えは kalliovoice://review?ok=1|0）。
+    /// 開発用：テスト音声でも下書きを見せて待つ（kikitori://testfile?…&review=1、答えは kikitori://review?ok=1|0）。
     var testReview = false
     /// デバッグモードで残した直前の録音のファイル名（debug.log 用）。
     var lastRecordingName: String?

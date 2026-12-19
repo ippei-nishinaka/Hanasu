@@ -1,6 +1,6 @@
 import Foundation
 
-/// ~/Library/Application Support/KallioVoice/settings.json の中身。
+/// ~/Library/Application Support/Kikitori/settings.json の中身。
 /// 項目が欠けていても既定値で補う。
 struct Settings: Codable, Sendable {
     enum Activation: String, Codable, Sendable {
@@ -53,7 +53,7 @@ struct Settings: Codable, Sendable {
     /// デバッグモード：音声入力の音声を recordings/ に、認識した本文・整えた文・LLM の答えを debug.log に残す（端末内だけ）。
     /// 不具合を調べるため。オフにすると残さない（app.log には今までどおり件数と時間だけ）。
     var debugMode = true
-    /// メール返信の名乗り（例：「KallioVoice の山田です。」）。返信文の冒頭の挨拶の直後に入れる。空なら入れない。
+    /// メール返信の名乗り（例：「株式会社〇〇の山田です。」）。返信文の冒頭の挨拶の直後に入れる。空なら入れない。
     var emailIntro = ""
     /// メール返信の署名。LLM に書かせず、返信文の最後にそのまま付ける。空なら付けない。チャットには付けない。
     var emailSignature = ""
@@ -101,9 +101,38 @@ struct Settings: Codable, Sendable {
         refinePrefetch = try c.decodeIfPresent(Bool.self, forKey: .refinePrefetch) ?? d.refinePrefetch
     }
 
-    static var directory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("KallioVoice", isDirectory: true)
+    /// ~/Library/Application Support/Kikitori/。初めて使うときに、旧名（KallioVoice）のフォルダがあって新しい方が無ければ、
+    /// フォルダごと名前を変えて引き継ぐ（Issue #7。設定・辞書・候補・録音・Models/ の .gguf がそのまま使える）。
+    static let directory: URL = {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let dir = base.appendingPathComponent("Kikitori", isDirectory: true)
+        migrateLegacyDirectory(from: base.appendingPathComponent("KallioVoice", isDirectory: true), to: dir)
+        return dir
+    }()
+
+    /// 旧名のフォルダを新しい名前に移す。同じボリュームの中の名前の変更なので、Models/ が大きくてもすぐ終わる。
+    /// 新しいフォルダがすでにあるときは何もしない（両方あるときに混ぜない）。
+    /// ここでは AppLog を使えない（AppLog が directory を読むため）ので、結果は新しいフォルダの app.log に直接書く。
+    static func migrateLegacyDirectory(from old: URL, to new: URL) {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: old.path, isDirectory: &isDir), isDir.boolValue,
+              !fm.fileExists(atPath: new.path) else { return }
+        let line: String
+        do {
+            try fm.moveItem(at: old, to: new)
+            line = "旧名のフォルダ（KallioVoice）を Kikitori に移した"
+        } catch {
+            line = "旧名のフォルダ（KallioVoice）を移せなかった: \(error)"
+        }
+        try? fm.createDirectory(at: new, withIntermediateDirectories: true)
+        let log = new.appendingPathComponent("app.log")
+        let text = "\(ISO8601DateFormatter().string(from: Date())) \(line)\n"
+        if let h = try? FileHandle(forWritingTo: log) {
+            h.seekToEndOfFile(); h.write(Data(text.utf8)); try? h.close()
+        } else {
+            try? text.write(to: log, atomically: true, encoding: .utf8)
+        }
     }
     static var fileURL: URL { directory.appendingPathComponent("settings.json") }
 
@@ -144,7 +173,7 @@ struct Settings: Codable, Sendable {
     }
 }
 
-/// ~/Library/Application Support/KallioVoice/app.log に追記する（認識したテキストは書かない）。
+/// ~/Library/Application Support/Kikitori/app.log に追記する（認識したテキストは書かない）。
 enum AppLog {
     static func write(_ line: String) {
         append("\(ISO8601DateFormatter().string(from: Date())) \(line)\n", to: "app.log")

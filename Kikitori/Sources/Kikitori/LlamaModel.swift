@@ -2,7 +2,7 @@ import Foundation
 import llama
 
 /// .gguf のモデルを llama.cpp で端末内で動かす（設定の「モデル」で選んだときだけ）。ネットワーク通信はしない。
-/// モデルは ~/Library/Application Support/KallioVoice/Models/ に置く。中国系のモデルは使わない（ユーザーの方針）。
+/// モデルは ~/Library/Application Support/Kikitori/Models/ に置く。中国系のモデルは使わない（ユーザーの方針）。
 final class LlamaModel: @unchecked Sendable {
     enum LoadError: Error, CustomStringConvertible {
         case notFound(String), excluded(String), loadFailed, contextFailed
