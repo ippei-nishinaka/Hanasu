@@ -11,7 +11,7 @@ enum MenuBarIcon {
     static func idle() -> NSImage {
         let image = mic(size: side, color: .black)
         image.isTemplate = true
-        image.accessibilityDescription = "KallioVoice"
+        image.accessibilityDescription = "Kikitori"
         return image
     }
 
@@ -25,7 +25,7 @@ enum MenuBarIcon {
             return true
         }
         image.isTemplate = false
-        image.accessibilityDescription = "KallioVoice 聞き取り中"
+        image.accessibilityDescription = "Kikitori 聞き取り中"
         return image
     }
 
@@ -40,7 +40,7 @@ enum MenuBarIcon {
             return true
         }
         image.isTemplate = true
-        image.accessibilityDescription = "KallioVoice 確定中"
+        image.accessibilityDescription = "Kikitori 確定中"
         return image
     }
 

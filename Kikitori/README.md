@@ -1,4 +1,4 @@
-# KallioVoice
+# Kikitori
 
 Mac のどのアプリでも、ショートカットを押して話すと、整えた日本語を今の入力欄に貼り付ける音声入力アプリです。
 音声認識も文章の整形も **すべて Mac の中** で動き、音声も文字も外部に送りません（メニューバー常駐）。
@@ -24,10 +24,10 @@ Mac のどのアプリでも、ショートカットを押して話すと、整�
 
 ```bash
 ./scripts/build-app.sh
-open build/KallioVoice.app
+open build/Kikitori.app
 ```
 
-- `build/KallioVoice.app` にまとめて署名する。署名は Apple の開発用証明書（Apple Development。Xcode の Settings › Accounts で Apple ID を追加し、Manage Certificates で作る）があればそれを、無ければ最初に見つかったコード署名 ID を使う（`SIGN_IDENTITY="名前" ./scripts/build-app.sh` で指定）。開発用証明書で「unable to build chain」と出るときは、Apple の中間証明書 [AppleWWDRCAG3.cer](https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer) をキーチェーンに入れる。ad-hoc 署名だと、ビルドのたびにマイク・アクセシビリティの許可が外れることがあるので、キーチェーンアクセスの「証明書アシスタント」で自己署名のコード署名証明書を作っておくとよい。
+- `build/Kikitori.app` にまとめて署名する。署名は Apple の開発用証明書（Apple Development。Xcode の Settings › Accounts で Apple ID を追加し、Manage Certificates で作る）があればそれを、無ければ最初に見つかったコード署名 ID を使う（`SIGN_IDENTITY="名前" ./scripts/build-app.sh` で指定）。開発用証明書で「unable to build chain」と出るときは、Apple の中間証明書 [AppleWWDRCAG3.cer](https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer) をキーチェーンに入れる。ad-hoc 署名だと、ビルドのたびにマイク・アクセシビリティの許可が外れることがあるので、キーチェーンアクセスの「証明書アシスタント」で自己署名のコード署名証明書を作っておくとよい。
 - Xcode が無く Command Line Tools だけの場合、build-app.sh は入っている macOS 26 系の SDK を自動で使う（Command Line Tools 27 の macOS 27 SDK では SwiftUI のマクロのプラグインが無くビルドできないため）。
 - 同梱の llama.cpp（.gguf 用）は、開発用証明書で署名すればアプリと同じ Team ID になり、ライブラリの検証を外さずに読み込める。自己署名の ID（Team ID なし）のときだけ、entitlements でライブラリの検証を外す。
 - 署名する ID を変えると、マイク・アクセシビリティ・画面収録・入力監視の許可をやり直す必要がある。
@@ -41,7 +41,7 @@ open build/KallioVoice.app
 | 画面収録 | 画面の OCR（アクセシビリティで読めない文字を補う） | OCR だけ使わない |
 | 入力監視 | Caps Lock を Command に割り当てているとき、右Command と見分ける | Caps Lock でも始まる |
 
-ビルドし直して許可が外れたように見えるときは `tccutil reset Accessibility local.kallio.KallioVoice` のあと許可し直す。
+ビルドし直して許可が外れたように見えるときは `tccutil reset Accessibility local.kikitori.Kikitori` のあと許可し直す。
 
 ## 使い方
 
@@ -55,7 +55,7 @@ open build/KallioVoice.app
 | キャンセル | Esc |
 | 直前の入力を貼り直す | 既定はなし（設定画面で決める） |
 
-ショートカットは メニューバーの KallioVoice ›「設定…」で変えられる（記録欄で同じキーを続けて押すと、2回・3回などの連続押しになる）。押している間だけ録音する方式（ホールド）にもできる（settings.json の `activation`）。
+ショートカットは メニューバーの Kikitori ›「設定…」で変えられる（記録欄で同じキーを続けて押すと、2回・3回などの連続押しになる）。押している間だけ録音する方式（ホールド）にもできる（settings.json の `activation`）。
 
 ### 言い直し
 
@@ -82,7 +82,7 @@ LLM で書き直さず、先頭の呼びかけ・宛先（「田中さん、」�
 
 入力欄にカーソルが無いまま話すと、貼り付けは何も起こらずに終わる。そのときは入力欄をクリックしてから、
 
-- メニューバーの KallioVoice ›「最近の入力」で文を選ぶ（カーソルの位置に貼り、クリップボードにも入る）
+- メニューバーの Kikitori ›「最近の入力」で文を選ぶ（カーソルの位置に貼り、クリップボードにも入る）
 - または「直前の入力を貼り直す」ショートカット（設定 › 一般 › ショートカットで決める。既定はなし）
 
 履歴は貼った文の新しい順に20件まで。アプリのメモリの中だけに持ち、ファイルにもログにも書かない（終了すると消える）。「履歴を消す」でその場で消せる。
@@ -97,14 +97,14 @@ LLM で書き直さず、先頭の呼びかけ・宛先（「田中さん、」�
 - **メール返信**：名乗り（挨拶の直後に入る）と署名（最後にそのまま付く）
 - **一般**：ログイン時に自動で起動する
 - **マイク**
-- **モデル**：清書と返信に使う LLM。既定は Apple のモデル。`~/Library/Application Support/KallioVoice/Models/` に .gguf を置くと選べる（中国系のモデルは使えない設定）。.gguf は言い直しの語が聞こえたときに読み込み、10分使わなければ外してメモリを返す
+- **モデル**：清書と返信に使う LLM。既定は Apple のモデル。`~/Library/Application Support/Kikitori/Models/` に .gguf を置くと選べる（中国系のモデルは使えない設定）。.gguf は言い直しの語が聞こえたときに読み込み、10分使わなければ外してメモリを返す
 - **仕上げ**：言い直しの清書、画面の言葉に表記をそろえる
 - **辞書**：よみがな → 言葉（よみがな順。よみがな・言葉で検索できる）
 - **高度な設定**：デバッグモード（音声と、認識した文・整えた文を debug.log に残す。端末内だけ）、ログと録音を消す
 
 ## ファイル
 
-`~/Library/Application Support/KallioVoice/`
+`~/Library/Application Support/Kikitori/`
 
 | ファイル | 中身 |
 |---|---|
@@ -120,15 +120,15 @@ LLM で書き直さず、先頭の呼びかけ・宛先（「田中さん、」�
 
 ```bash
 ./scripts/test-phonetic.sh   # 照合・言い直し・改行・安全策・Delete・チャット・履歴・ホットキー連続押しの単体テスト
-open -g "kalliovoice://testfile?path=/abs/TestAudio/k11.aiff&screen=/abs/TestAudio/screen.txt"   # 音声ファイルを流して試す
-open -g "kalliovoice://testfile?mode=email&path=/abs/要点.aiff&reply=/abs/メール.txt"          # メール返信を試す（reply=選んだ文の代わり）
-open -g "kalliovoice://testfile?mode=email&path=/abs/要点.aiff&review=1"                        # 下書きを HUD に出して待つ。答えは kalliovoice://review?ok=1（貼る）|ok=0（やめる）
-open -g "kalliovoice://testfile?mode=chat&path=/abs/用件.aiff"                                   # チャットを試す
+open -g "kikitori://testfile?path=/abs/TestAudio/k11.aiff&screen=/abs/TestAudio/screen.txt"   # 音声ファイルを流して試す
+open -g "kikitori://testfile?mode=email&path=/abs/要点.aiff&reply=/abs/メール.txt"          # メール返信を試す（reply=選んだ文の代わり）
+open -g "kikitori://testfile?mode=email&path=/abs/要点.aiff&review=1"                        # 下書きを HUD に出して待つ。答えは kikitori://review?ok=1（貼る）|ok=0（やめる）
+open -g "kikitori://testfile?mode=chat&path=/abs/用件.aiff"                                   # チャットを試す
 ```
 
 テスト音声の結果は test.log（本文を含む）、遅延は latency.jsonl。テスト音声は `say -v Kyoko -o file.aiff "…"` で作る（スピーカーから音を出さない）。
 
-URL スキーム：`kalliovoice://toggle | start | stop | cancel`（`?mode=email|chat`）と `kalliovoice://history?paste=1`（直前の入力を貼り直す。`n=2` で2番目、`paste=1` を付けなければクリップボードに入れるだけ）は BetterTouchTool などから呼べる。開発用に `setasr`、`recordtests`、`screenprobe`、`settings`、`requestscreen` がある（CLAUDE.md）。
+URL スキーム：`kikitori://toggle | start | stop | cancel`（`?mode=email|chat`）と `kikitori://history?paste=1`（直前の入力を貼り直す。`n=2` で2番目、`paste=1` を付けなければクリップボードに入れるだけ）は BetterTouchTool などから呼べる。開発用に `setasr`、`recordtests`、`screenprobe`、`settings`、`requestscreen` がある（CLAUDE.md）。
 
 ## 構成
 

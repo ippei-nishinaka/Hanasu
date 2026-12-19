@@ -257,7 +257,7 @@ extension AppDelegate {
         } else {
             hud.setNote("カーソルの位置に貼ります")
         }
-        // テスト音声では Enter・Esc を奪わない（答えは kalliovoice://review）。
+        // テスト音声では Enter・Esc を奪わない（答えは kikitori://review）。
         if testFile == nil { hotkeys.setRecordingKeys(true) }
         let ok = await withCheckedContinuation { reviewContinuation = $0 }
         if testFile == nil { hotkeys.setRecordingKeys(false) }
