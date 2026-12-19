@@ -2,13 +2,13 @@
 import PackageDescription
 
 let package = Package(
-    name: "Kikitori",
+    name: "Hanasu",
     platforms: [.macOS("26.0")],
     targets: [
         .executableTarget(
-            name: "Kikitori",
+            name: "Hanasu",
             dependencies: ["llama"],
-            path: "Sources/Kikitori",
+            path: "Sources/Hanasu",
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         // llama.cpp（.gguf のモデルを端末内で動かす）。公式リリース b12563（2026-11-20）の xcframework。

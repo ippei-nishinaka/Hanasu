@@ -1,12 +1,12 @@
 // 使い方: WhisperBench <音声ファイル>...
 // 端末内の WhisperKit（Whisper large-v3-turbo）で文字起こしし、ファイルごとに「時間(ms)\t文」を出す。
-// モデルは ~/Library/Application Support/Kikitori/whisper/ に1回だけダウンロードする。音声もテキストも外には送らない。
+// モデルは ~/Library/Application Support/Hanasu/whisper/ に1回だけダウンロードする。音声もテキストも外には送らない。
 import Foundation
 import WhisperKit
 
 let model = ProcessInfo.processInfo.environment["WHISPER_MODEL"] ?? "openai_whisper-large-v3-v20240930_turbo"
 let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    .appendingPathComponent("Kikitori/whisper", isDirectory: true)
+    .appendingPathComponent("Hanasu/whisper", isDirectory: true)
 try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
 
 var t0 = Date()

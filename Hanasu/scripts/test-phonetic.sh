@@ -1,0 +1,33 @@
+#!/bin/zsh
+# 読みの照合の単体テスト。アプリとは別にコンパイルして実行する。
+#  - PhoneticMatcher：カタカナを画面の英字語に直す
+#  - ReadingMatcher：読みが同じで表記が違う語を、画面・辞書の日本語の言葉にそろえる
+set -euo pipefail
+cd "${0:A:h}/.."
+OUT="${TMPDIR:-/tmp}/hanasu-phonetic-test"
+swiftc -O Sources/Hanasu/PhoneticMatcher.swift Sources/Hanasu/TermExtractor.swift Tests/PhoneticMatcher/main.swift -o "$OUT"
+"$OUT"
+OUT2="${TMPDIR:-/tmp}/hanasu-reading-test"
+swiftc -O Sources/Hanasu/ReadingMatcher.swift Tests/ReadingMatcher/main.swift -o "$OUT2"
+"$OUT2"
+OUT3="${TMPDIR:-/tmp}/hanasu-newline-test"
+swiftc -O Sources/Hanasu/NewlineAligner.swift Tests/NewlineAligner/main.swift -o "$OUT3"
+"$OUT3"
+OUT4="${TMPDIR:-/tmp}/hanasu-rule-test"
+swiftc -O Sources/Hanasu/RuleCorrector.swift Tests/RuleCorrector/main.swift -o "$OUT4"
+"$OUT4"
+OUT5="${TMPDIR:-/tmp}/hanasu-guard-test"
+swiftc -O Sources/Hanasu/RefineGuard.swift Tests/RefineGuard/main.swift -o "$OUT5"
+"$OUT5"
+OUT6="${TMPDIR:-/tmp}/hanasu-delete-test"
+swiftc -O Sources/Hanasu/DeleteTracker.swift Tests/DeleteTracker/main.swift -o "$OUT6"
+"$OUT6"
+OUT7="${TMPDIR:-/tmp}/hanasu-chat-test"
+swiftc -O Sources/Hanasu/ChatReplyCleaner.swift Tests/ChatReplyCleaner/main.swift -o "$OUT7"
+"$OUT7"
+OUT8="${TMPDIR:-/tmp}/hanasu-history-test"
+swiftc -O Sources/Hanasu/InputHistory.swift Tests/InputHistory/main.swift -o "$OUT8"
+"$OUT8"
+OUT9="${TMPDIR:-/tmp}/hanasu-hotkey-test"
+swiftc -O Sources/Hanasu/HotKeyTapTracker.swift Tests/HotKeyTapTracker/main.swift -o "$OUT9"
+"$OUT9"

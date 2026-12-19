@@ -29,7 +29,7 @@ final class SettingsWindow {
         }
         let w = window ?? NSWindow(contentRect: NSRect(x: 0, y: 0, width: 880, height: 660),
                                    styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-        w.title = "Kikitori の設定"
+        w.title = "Hanasu の設定"
         w.titlebarAppearsTransparent = true
         w.titleVisibility = .hidden
         w.isReleasedWhenClosed = false
@@ -273,7 +273,7 @@ private struct SettingsView: View {
     private var general: some View {
         VStack(alignment: .leading, spacing: 28) {
             Card("起動") {
-                Row(title: "Mac にログインしたときに Kikitori を自動で起動する") {
+                Row(title: "Mac にログインしたときに Hanasu を自動で起動する") {
                     Toggle("", isOn: $settings.launchAtLogin).toggleStyle(.switch).labelsHidden()
                 }
             }

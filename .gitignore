@@ -1,8 +1,8 @@
 .DS_Store
 # ビルドの成果物
-Kikitori/.build/
-Kikitori/build/
-Kikitori/Tools/WhisperBench/.build/
-Kikitori/Tools/WhisperBench/Package.resolved
+Hanasu/.build/
+Hanasu/build/
+Hanasu/Tools/WhisperBench/.build/
+Hanasu/Tools/WhisperBench/Package.resolved
 *.xcodeproj/xcuserdata/
 .swiftpm/

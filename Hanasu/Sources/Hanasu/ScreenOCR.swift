@@ -6,7 +6,7 @@ import Vision
 /// すべてのディスプレイを撮って Vision で英字を読む。端末内だけで処理し、画像も文字も保存しない（件数だけ app.log に書く）。
 ///
 /// - 画面収録の許可が要る（無ければ何もしない）。
-/// - パスワード管理アプリなど ScreenTerms.excludedBundleIDs のアプリと Kikitori 自身は、撮る段階で除く。
+/// - パスワード管理アプリなど ScreenTerms.excludedBundleIDs のアプリと Hanasu 自身は、撮る段階で除く。
 /// - 等倍（scale 1）のディスプレイを2倍で撮っても、画面の画素を引き伸ばすだけで読める語は増えなかった（CLAUDE.md の開発メモ）。
 /// - 拾うのは英字語だけなので、Vision は英語・精度重視（accurate）で読む。日本語も読ませると約3倍遅い（1画面 約800ms）。
 ///   速さ重視（fast）は小さい文字を読めなかった。
@@ -29,7 +29,7 @@ enum ScreenOCR {
     static var permitted: Bool { CGPreflightScreenCaptureAccess() }
 
     /// 画面収録の許可を求める。CGRequestScreenCaptureAccess はダイアログを1回しか出さないことがあるので、
-    /// ScreenCaptureKit にも実際に問い合わせて、システム設定の一覧に Kikitori が載るようにする。
+    /// ScreenCaptureKit にも実際に問い合わせて、システム設定の一覧に Hanasu が載るようにする。
     static func requestPermission() async -> String {
         let before = CGPreflightScreenCaptureAccess()
         let asked = CGRequestScreenCaptureAccess()

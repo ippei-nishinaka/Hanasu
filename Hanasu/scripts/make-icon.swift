@@ -1,5 +1,5 @@
 import AppKit
-// Kikitori のアイコン：角の丸い四角（藍色→青緑のグラデーション）の上に、白い声の波形。
+// Hanasu のアイコン：角の丸い四角（藍色→青緑のグラデーション）の上に、白い声の波形。
 let size: CGFloat = 1024
 let img = NSImage(size: NSSize(width: size, height: size))
 img.lockFocus()
