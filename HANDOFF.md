@@ -1,6 +1,6 @@
-# KallioVoice 引き継ぎ（2026-12-03、会社の Mac → 自宅の Mac）
+# Hanasu（旧 Kikitori・KallioVoice）引き継ぎ（2026-12-03、会社の Mac → 自宅の Mac）
 
-> 2026-12-19 にアプリ名を Kikitori に変えた（Issue #7）。以下の `KallioVoice/` は今の `Kikitori/`、`~/Library/Application Support/KallioVoice/` は `~/Library/Application Support/Kikitori/`（旧名のフォルダは初回起動時に自動で移す）、`build/KallioVoice.app` は `build/Kikitori.app` と読み替える。この文書は当時の記録として残す。
+> 2026-12-19 にアプリ名を Kikitori に、2026-12-20 に Hanasu に変えた（Issue #7）。以下の `KallioVoice/` は今の `Hanasu/`、`~/Library/Application Support/KallioVoice/` は `~/Library/Application Support/Hanasu/`（旧名のフォルダは初回起動時に自動で移す）、`build/KallioVoice.app` は `build/Hanasu.app` と読み替える。この文書は当時の記録として残す。
 
 最初に `KallioVoice/CLAUDE.md` を読むこと。仕様と開発メモの正本で、決めたこと・試した結果・残りの課題はすべてそこにある。このファイルは、移すときの手順と、CLAUDE.md に書いていない約束ごとだけをまとめたもの。
 

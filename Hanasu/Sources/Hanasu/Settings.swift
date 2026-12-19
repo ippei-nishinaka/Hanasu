@@ -1,6 +1,6 @@
 import Foundation
 
-/// ~/Library/Application Support/Kikitori/settings.json の中身。
+/// ~/Library/Application Support/Hanasu/settings.json の中身。
 /// 項目が欠けていても既定値で補う。
 struct Settings: Codable, Sendable {
     enum Activation: String, Codable, Sendable {
@@ -101,14 +101,20 @@ struct Settings: Codable, Sendable {
         refinePrefetch = try c.decodeIfPresent(Bool.self, forKey: .refinePrefetch) ?? d.refinePrefetch
     }
 
-    /// ~/Library/Application Support/Kikitori/。初めて使うときに、旧名（KallioVoice）のフォルダがあって新しい方が無ければ、
-    /// フォルダごと名前を変えて引き継ぐ（Issue #7。設定・辞書・候補・録音・Models/ の .gguf がそのまま使える）。
+    /// ~/Library/Application Support/Hanasu/。初めて使うときに、旧名（Kikitori、その前の KallioVoice）のフォルダがあって
+    /// 新しい方が無ければ、フォルダごと名前を変えて引き継ぐ（Issue #7。設定・辞書・候補・録音・Models/ の .gguf がそのまま使える）。
+    /// 旧名のフォルダは新しい順に探し、最初に見つかったものを移す。
     static let directory: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let dir = base.appendingPathComponent("Kikitori", isDirectory: true)
-        migrateLegacyDirectory(from: base.appendingPathComponent("KallioVoice", isDirectory: true), to: dir)
+        let dir = base.appendingPathComponent("Hanasu", isDirectory: true)
+        for legacy in legacyNames {
+            migrateLegacyDirectory(from: base.appendingPathComponent(legacy, isDirectory: true), to: dir)
+        }
         return dir
     }()
+
+    /// 旧名（新しい順）。
+    static let legacyNames = ["Kikitori", "KallioVoice"]
 
     /// 旧名のフォルダを新しい名前に移す。同じボリュームの中の名前の変更なので、Models/ が大きくてもすぐ終わる。
     /// 新しいフォルダがすでにあるときは何もしない（両方あるときに混ぜない）。
@@ -121,9 +127,9 @@ struct Settings: Codable, Sendable {
         let line: String
         do {
             try fm.moveItem(at: old, to: new)
-            line = "旧名のフォルダ（KallioVoice）を Kikitori に移した"
+            line = "旧名のフォルダ（\(old.lastPathComponent)）を Hanasu に移した"
         } catch {
-            line = "旧名のフォルダ（KallioVoice）を移せなかった: \(error)"
+            line = "旧名のフォルダ（\(old.lastPathComponent)）を移せなかった: \(error)"
         }
         try? fm.createDirectory(at: new, withIntermediateDirectories: true)
         let log = new.appendingPathComponent("app.log")
@@ -134,6 +140,7 @@ struct Settings: Codable, Sendable {
             try? text.write(to: log, atomically: true, encoding: .utf8)
         }
     }
+
     static var fileURL: URL { directory.appendingPathComponent("settings.json") }
 
     /// 書き出す（メニューから設定を変えたとき）。
@@ -173,7 +180,7 @@ struct Settings: Codable, Sendable {
     }
 }
 
-/// ~/Library/Application Support/Kikitori/app.log に追記する（認識したテキストは書かない）。
+/// ~/Library/Application Support/Hanasu/app.log に追記する（認識したテキストは書かない）。
 enum AppLog {
     static func write(_ line: String) {
         append("\(ISO8601DateFormatter().string(from: Date())) \(line)\n", to: "app.log")

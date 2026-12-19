@@ -1,11 +1,11 @@
 import AppKit
 
-/// URL スキーム（kikitori://…）。BetterTouchTool などから呼ぶものと、開発用のもの。
-/// 旧名の kalliovoice://… も同じように受け付ける（Issue #7 で改名。登録済みの呼び出しをすぐ直さなくてよいように）。
+/// URL スキーム（hanasu://…）。BetterTouchTool などから呼ぶものと、開発用のもの。
+/// 旧名の kikitori://…・kalliovoice://… も同じように受け付ける（Issue #7 で改名。登録済みの呼び出しをすぐ直さなくてよいように）。
 extension AppDelegate {
-    static let urlSchemes: Set<String> = ["kikitori", "kalliovoice"]
+    static let urlSchemes: Set<String> = ["hanasu", "kikitori", "kalliovoice"]
 
-    /// kikitori://toggle | start | stop | cancel（?mode=email|chat）、history（?paste=1&n=1）。BetterTouchTool などから呼べる。
+    /// hanasu://toggle | start | stop | cancel（?mode=email|chat）、history（?paste=1&n=1）。BetterTouchTool などから呼べる。
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where Self.urlSchemes.contains(url.scheme ?? "") {
             let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
@@ -102,7 +102,7 @@ extension AppDelegate {
                     .flatMap { try? String(contentsOfFile: $0, encoding: .utf8) }
                 start(mode, testFile: URL(fileURLWithPath: path), testScreen: screen.map { URL(fileURLWithPath: $0) },
                       testReply: reply)
-                // review=1：テスト音声でも下書きを見せて、kikitori://review?ok=1|0 を待つ。
+                // review=1：テスト音声でも下書きを見せて、hanasu://review?ok=1|0 を待つ。
                 testReview = comps?.queryItems?.first(where: { $0.name == "review" })?.value == "1"
                 // del=秒:回数,…：録音を始めてからその秒数で、Delete をその回数押したことにする（例 del=3.5:4）。
                 let dels = (comps?.queryItems?.first(where: { $0.name == "del" })?.value ?? "").split(separator: ",").compactMap { item -> (Double, Int)? in

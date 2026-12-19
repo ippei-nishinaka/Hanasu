@@ -1,4 +1,4 @@
-# Kikitori — 仕様書と開発メモ
+# Hanasu — 仕様書と開発メモ
 
 このファイルが仕様の正本。マイルストーンを進めるときは、まずここを読むこと。
 
@@ -18,7 +18,7 @@ Aqua Voice と同等の音声入力を、完全ローカルで実現する macOS
 - 音声認識：SpeechAnalyzer + SpeechTranscriber（ロケールは ja_JP、volatile results を有効にする）。速い認識（fastResults あり）と正確な認識（なし）を別々の解析器で同じ音声に並べて動かし、HUD の途中経過は速いほう、貼り付ける文は正確なほうを使う（`hybrid`、2026-12-03。開発メモ「認識の方式の比較」「表示の速さ」）。
 - 認識エンジンは `TranscriptionEngine` プロトコルの裏に隠し、後で WhisperKit に差し替えられるようにする。
 - LLM：Apple の Foundation Models（端末内）。2026-12-03 にユーザーが確定（中国系などのオープンウェイトモデルを避けるため）。Ollama は使わず、コードも削除した。Apple Intelligence がオンでないと使えない。
-  - 2026-12-05：ユーザーの要望で、.gguf を `~/Library/Application Support/Kikitori/Models/` に置いて設定の「モデル」で選べる仕組み（llama.cpp）を足した。既定は Apple のまま。中国系のモデル（Qwen、DeepSeek、GLM、Yi、Baichuan、InternLM、MiniCPM、Kimi、Hunyuan、ERNIE など）はファイル名とモデルの情報で見分けて使えなくしている（ユーザーの方針）。
+  - 2026-12-05：ユーザーの要望で、.gguf を `~/Library/Application Support/Hanasu/Models/` に置いて設定の「モデル」で選べる仕組み（llama.cpp）を足した。既定は Apple のまま。中国系のモデル（Qwen、DeepSeek、GLM、Yi、Baichuan、InternLM、MiniCPM、Kimi、Hunyuan、ERNIE など）はファイル名とモデルの情報で見分けて使えなくしている（ユーザーの方針）。
 - Python は使わない（単一プロセスで完結させる）。
 
 ## 構成要素
@@ -79,26 +79,26 @@ system:
 
 ## フォルダ構成（実際）
 ```
-Kikitori/                   ← 2026-12-19 に KallioVoice から改名（Issue #7）。その前は 2026-12-05 に LocalVoice から改名
+Hanasu/                     ← 2026-12-20 に Kikitori から改名（Issue #7。Kiroku と見間違えるため）。その前は KallioVoice（2026-12-19 まで）、LocalVoice（2026-12-05 まで）
 ├── CLAUDE.md
 ├── README.md               # 使い方・ビルド・許可・ファイル・開発（2026-12-07 作成）
 ├── Package.swift
-├── scripts/build-app.sh    # ビルドして build/Kikitori.app にまとめ、署名する
+├── scripts/build-app.sh    # ビルドして build/Hanasu.app にまとめ、署名する
 ├── scripts/test-phonetic.sh  # PhoneticMatcher と ReadingMatcher の単体テスト
 ├── Resources/              # Info.plist, entitlements, dictionary.json と fillers.json の初期サンプル
 ├── Tests/PhoneticMatcher/main.swift  # 照合と抜き出しの単体テスト（scripts/test-phonetic.sh で実行）
 ├── Tests/ReadingMatcher/main.swift   # 日本語の言葉の表記そろえの単体テスト（同じスクリプトで実行）
 ├── TestAudio/              # テスト音声（Kyoko の合成音声 e1〜e6・k11〜k17.aiff）と画面の語の代わりの screen.txt
-└── Sources/Kikitori/
+└── Sources/Hanasu/
     ├── main.swift, Settings.swift, SettingsWindow.swift（設定画面）
     ├── AppDelegate.swift             # 状態、起動、ホットキー、録音の開始・キャンセル、清書（LLM）と .gguf の読み込み・外し
     ├── AppDelegate+Finish.swift      # 停止から貼り付けまで（認識の確定 → 画面の語 → Delete・言い直しの決まりごと → 返信文 → 清書 → 貼り付け → 本文のログ）
     ├── AppDelegate+Delete.swift      # 録音中の Delete（1文字消す・押し続けて繰り返す、HUD の表示）
-    ├── AppDelegate+URLScheme.swift   # kikitori://…（BetterTouchTool 用と開発用）
+    ├── AppDelegate+URLScheme.swift   # hanasu://…（BetterTouchTool 用と開発用）
     ├── AppDelegate+ScreenTerms.swift # 画面の語・OCR・辞書の語で照合器を作る
     ├── AppDelegate+Candidates.swift  # 辞書の候補（手直しから集めたもの）
     ├── AppDelegate+Menu.swift        # メニューバー、マイクの切り替え、HUD のメニューの Esc、設定画面、音
-    ├── AppDelegate+History.swift     # 貼った文の履歴（メニューの「最近の入力」、貼り直しのショートカット、kikitori://history）
+    ├── AppDelegate+History.swift     # 貼った文の履歴（メニューの「最近の入力」、貼り直しのショートカット、hanasu://history）
     ├── InputHistory.swift          # 貼った文の履歴（メモリの中だけ、新しい順に20件。Issue #3）
     ├── HotKeyManager.swift, HotKeyTapTracker.swift, PermissionManager.swift
     ├── AudioCapture.swift, AudioDevices.swift, AudioFileFeeder.swift
@@ -121,9 +121,9 @@ Kikitori/                   ← 2026-12-19 に KallioVoice から改名（Issue 
 Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための計測ツール（アプリには入れない、2026-12-05）
 ```
 メニューバーのアイコンは卓上のマイク（丸い頭に横2本のグリル、つば、下の丸い胴、短い脚、丸い台。ユーザーが Issue #6 に貼った卓上の USB マイクの写真をもとに `MenuBarIcon.swift` で描く。2026-12-17）。待機中はマイク（テンプレート画像）、聞き取り中は赤い丸に白いマイク（色をそのまま描く。contentTintColor で赤くすると暗いメニューバーで黒くつぶれた）、確定中は丸で囲んだマイク（テンプレート画像）。以前（2026-12-03〜）は声の波形（`waveform`）だった。SF Symbols の `mic`（U字の支え）は macOS のマイクの表示と見分けがつかなかったので使わない。
-設定ファイルは `~/Library/Application Support/Kikitori/` に置き、メニューバーから開ける。
+設定ファイルは `~/Library/Application Support/Hanasu/` に置き、メニューバーから開ける。
 - `settings.json`：ホットキー、トグル/ホールド、`inputDevice`、`restoreClipboard`、`refineCorrections`（言い直しの清書のオン・オフ、既定はオン）、`llmTimeoutMs`、`correctionWords`、`screenTerms`（画面の言葉に表記をそろえる：カタカナを英字語に、読みが同じ語を画面の日本語の言葉に。既定はオン）、`screenTermsScope`（`all`：全ディスプレイの見えている窓〔既定〕、`front`：前面アプリだけ）、`screenOCR`（画面の OCR で補う。既定はオン、画面収録の許可が無ければ使わない）、`recognizer`（認識の方式。`hybrid`〔既定〕、`speech`、`speechFast`、`dictation`。開発用で設定画面には出さない）
-- 設定画面（メニューの「設定…」、HUD の ⚙、`kikitori://settings`）：ショートカット（欄を押してキーを押すと記録する。同じキーを続けて押すと連続押し〔右⌘ ×2 など〕になる。修飾キー1つだけを押して離すか、修飾キー＋キー。修飾キーなしはファンクションキーだけ。記録している間は今のホットキーを外す。メール・チャット返信のキーも設定画面で変えられる〔2026-12-07〕。修飾キー同士の組み合わせ〔Shift＋右Command〕も記録できる。同じキーと回数が2つあれば保存できない）、一般（ログイン時に起動）、マイク、言い直しの清書、画面の言葉に表記をそろえる、辞書（よみがな・言葉）を見て直せる。「保存」で settings.json と dictionary.json（words だけ。以前の形式の replace は残す）に書き、読み直す。
+- 設定画面（メニューの「設定…」、HUD の ⚙、`hanasu://settings`）：ショートカット（欄を押してキーを押すと記録する。同じキーを続けて押すと連続押し〔右⌘ ×2 など〕になる。修飾キー1つだけを押して離すか、修飾キー＋キー。修飾キーなしはファンクションキーだけ。記録している間は今のホットキーを外す。メール・チャット返信のキーも設定画面で変えられる〔2026-12-07〕。修飾キー同士の組み合わせ〔Shift＋右Command〕も記録できる。同じキーと回数が2つあれば保存できない）、一般（ログイン時に起動）、マイク、言い直しの清書、画面の言葉に表記をそろえる、辞書（よみがな・言葉）を見て直せる。「保存」で settings.json と dictionary.json（words だけ。以前の形式の replace は残す）に書き、読み直す。
 - `llmModel`（清書に使うモデル。空なら Apple、ファイル名なら Models フォルダの .gguf。設定画面の「モデル」で選ぶ。2026-12-05）
 - `launchAtLogin`（Mac にログインしたときに自動で起動する。既定はオン。`SMAppService.mainApp` でログイン項目に登録する。設定画面の「一般」で切り替える。2026-12-05）
 - `dictionary.json`, `fillers.json`, `candidates.json`（辞書の候補）
@@ -142,12 +142,12 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
 - 各マイルストーンが終わるごとに、遅延の計測結果を報告すること。
 
 ## 開発メモ（これまでに決めたこと・わかったこと）
-- **ビルド**：`./scripts/build-app.sh` → `open build/Kikitori.app`。署名は「Shotter Dev」ID を使う。同じIDで署名するので、再ビルドしても TCC の許可が残る。
+- **ビルド**：`./scripts/build-app.sh` → `open build/Hanasu.app`。署名は「Shotter Dev」ID を使う。同じIDで署名するので、再ビルドしても TCC の許可が残る。
   - **自宅の Mac（2026-12-05〜）**：Xcode が無く Command Line Tools 27 だけ。その macOS 27 SDK では SwiftUI の `@State` がマクロになっていて、プラグイン（SwiftUIMacros）が Command Line Tools に入っていないためビルドできない。build-app.sh が自動で 26 系の SDK（今は 26.5）を使う（下の「.gguf のモデル」の「ビルド」）。26.5 SDK には `GenerationOptions(samplingMode:)` が無いので `sampling:` にした（27 SDK でも古い書き方として通る）。
-  - 自宅の Mac：MacBook Air M5・24GB・macOS 26.6.2、マイクは「MacBook Airのマイク」（会社と同じ名前）、外部ディスプレイなし、Apple Intelligence はオン。フォルダは `~/Desktop/claude/261205_KallioVoice/KallioVoice`（旧名 LocalVoice から改名）。
-- **テスト音声**：`TestAudio/` の13本を `open -g "kikitori://testfile?path=<絶対パス>/TestAudio/k11.aiff&screen=<絶対パス>/TestAudio/screen.txt"` で流す。結果の本文は `test.log`、遅延は `latency.jsonl`。
-- **テストでスピーカーから音を出さない**（オフィスで作業しているため）。`say -v Kyoko -o file.aiff "…"` で音声をファイルに書き出し、`open -g "kikitori://testfile?path=/abs/file.aiff"` で流す。このモードでは Cmd+V を送らない（使用中のアプリに文字を入れないため）。
-- **URL スキーム**：`kikitori://toggle | start | stop | cancel`（`?mode=email`）。BetterTouchTool から呼べる。開発用に `kikitori://setasr?v=speech|speechFast|dictation`（認識の方式を一時的に切り替える。settings.json には書かない）、`kikitori://recordtests?on=1|0`（オンのあいだマイクの録音を `recordings/rec-日時.caf` に残す。本人の声でテスト音声を作るため。メニューに「● 録音を音声ファイルに残しています」と出る）、`kikitori://screenprobe`（今見えている窓をアプリごとに何件読めたかを `app.log` に書く。`?every=1` で起動中の全アプリ）、`kikitori://settings`（設定画面を開く）がある。
+  - 自宅の Mac：MacBook Air M5・24GB・macOS 26.6.2、マイクは「MacBook Airのマイク」（会社と同じ名前）、外部ディスプレイなし、Apple Intelligence はオン。フォルダは `~/Desktop/claude/261205_Hanasu/Hanasu`（旧名 LocalVoice から改名）。
+- **テスト音声**：`TestAudio/` の13本を `open -g "hanasu://testfile?path=<絶対パス>/TestAudio/k11.aiff&screen=<絶対パス>/TestAudio/screen.txt"` で流す。結果の本文は `test.log`、遅延は `latency.jsonl`。
+- **テストでスピーカーから音を出さない**（オフィスで作業しているため）。`say -v Kyoko -o file.aiff "…"` で音声をファイルに書き出し、`open -g "hanasu://testfile?path=/abs/file.aiff"` で流す。このモードでは Cmd+V を送らない（使用中のアプリに文字を入れないため）。
+- **URL スキーム**：`hanasu://toggle | start | stop | cancel`（`?mode=email`）。BetterTouchTool から呼べる。開発用に `hanasu://setasr?v=speech|speechFast|dictation`（認識の方式を一時的に切り替える。settings.json には書かない）、`hanasu://recordtests?on=1|0`（オンのあいだマイクの録音を `recordings/rec-日時.caf` に残す。本人の声でテスト音声を作るため。メニューに「● 録音を音声ファイルに残しています」と出る）、`hanasu://screenprobe`（今見えている窓をアプリごとに何件読めたかを `app.log` に書く。`?every=1` で起動中の全アプリ）、`hanasu://settings`（設定画面を開く）がある。
 - **入力デバイス**：Mac の既定の入力は DELL モニター（マイクなし）なので、`settings.json` の `inputDevice` を `"MacBook Air"` にしている。メニューの「入力: 〇〇」に今使うデバイスが出て、サブメニューで切り替えられる（`settings.json` に書き戻す。次の録音から反映）。名前が見つからないときは既定のデバイスを使い、その旨をメニューに出す。
 - **語彙ヒント**：`AnalysisContext.contextualStrings[.general]` に設定しているが、ja_JP では効果が見られなかった。誤認識は辞書の `replace` で直す。「サービス内」は「サービス内容」を壊すので置換に入れていない。
 - **フィラー**：`standalone`（あの、まあ等）は後ろに読点がある場合だけ消す。「あの件」などを壊さないため。
@@ -165,13 +165,13 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
   - **抜き出す（TermExtractor）**：ファイル名（`app.log`、パスの一部でも可。`example.com` などは除く）、識別子（snake_case、camelCase、`ServiceNow`）、略語（大文字2〜6文字）、英単語（3文字以上、ごく普通の語は除く）。
   - **照合（PhoneticMatcher）**：認識結果のカタカナ連続（長音・促音・中黒・間の「.」、カタカナに挟まれた英字1〜2文字を含む）を `CFStringTransform` でローマ字にする。画面の語は読みに近い形にする（「.」→ dotto、母音のない子音に u/o を足す、er→aa、略語は文字の名前で読む、拡張子は1文字ずつの読みも候補にする）。両方を l→r・v→b・sh→s・同じ文字の連続を1つにする形にそろえ、重み付き編集距離（母音同士や似た子音は安く数える）を長さで割って比べる。まるごとと、2つに分けた照合（片側は辞書の語でそのまま残す。例「アップドットログ・ファイル」）の近いほうを使う。
   - **誤置換を防ぐ仕組み**：(1) カタカナ連続がまるごと macOS の辞書（Dictionary Services の `DCSGetTermRangeInString`）にある語なら置き換えない（サーバー、ログイン、インスタンス、タイムアウト…）。(2) 辞書の語の組み合わせ（アップ＋ロック）や2つに分けた照合は、上限を 0.25 から 0.16 に厳しくする。(3) 1位と2位（別の語）の差が 0.08 未満なら置き換えない。(4) ただの英単語（latency, server）は置き換え先にしない（「レイテンシー」を「latency」にしてしまうため）。2位の候補としてだけ数える。辞書の初回の問い合わせは約130msかかるので、起動時に1回済ませておく。
-  - **テスト**：`./scripts/test-phonetic.sh`（直す15件・直さない40件・抜き出し9件、すべて合格）。アプリ全体は `open -g "kikitori://testfile?path=…&screen=/abs/screen.txt"` で、画面の代わりにテキストファイルから語を拾って試せる（`screen` を付けなければ実際の前面アプリを読む）。
+  - **テスト**：`./scripts/test-phonetic.sh`（直す15件・直さない40件・抜き出し9件、すべて合格）。アプリ全体は `open -g "hanasu://testfile?path=…&screen=/abs/screen.txt"` で、画面の代わりにテキストファイルから語を拾って試せる（`screen` を付けなければ実際の前面アプリを読む）。
   - **結果（テスト音声 13件、画面の語 33件）**：直せた 6件 — 「アップロック」→ app.log、「アップドットログ」→ app.log、「ゴーストプロセサー」「ポストプロセッサー」→ PostProcessor、「セティングスドットジェイソン」「スクリーンパームズ」→ settings.json / screenTerms、「アップデリゲート」→ AppDelegate。直さなかった（正しく残した）普通の語 — サーバー、ログイン、ビルド、タイムアウト、エンジン。直せなかった — 「サービス内」（ServiceNow。漢字が混じるため。辞書の replace でも「サービス内容」を壊すので入れていない）、「ラタンシードジソンルチレン」「レイテンシードットjソンゲルチレン」（latency.jsonl の後ろに「に遅延」の崩れがくっつき、残りが辞書の語でないので分けられない）、「セピングズドジサンド」（崩れすぎ）、「インスパンス」（instance はただの英単語なので置き換え先にしない）。誤置換 0件。Kyoko の英語読みは崩れが大きく、実際の話者での確認はまだ。
   - **遅延**：LLM なしの停止→貼付 51〜201ms（照合を入れる前と同程度）。照合は1文あたり約2〜7ms。実画面の読み取りは Claude デスクトップ（Electron）で要素約600・約4900文字・約100ms、65語。
   - **未確認・未実装**：Claude デスクトップ以外のアプリ（Terminal、VS Code、Chrome、Slack、Teams など）でアクセシビリティから文字が取れるかはまだ調べていない。Electron 製で木が空のアプリは `AXManualAccessibility` を立てると出ることがあるが、相手のアプリの状態を変えるので入れていない。取れないアプリは `app.log` に「画面の語 0件（bundle ID …）」と出る。OCR は後で ScreenOCR として追加した（下）。
 - **全ディスプレイから拾う（2026-12-03、ユーザーの要望で既定にした）**：外部ディスプレイ2台（DELL U2419HC・P2719H）＋内蔵画面の、見えている窓すべてから語を拾う。`screenTermsScope` を `front` にすると前面アプリだけになる。
   - **見えている窓の選び方**：`CGWindowListCopyWindowInfo`（画面収録の許可は要らない。窓の持ち主・位置・大きさだけ使う）で画面上の窓を前から順に並べ、手前の窓に隠れていない割合を16×16の点で見積もり、8%以上見えている窓だけ読む。アプリの AX の窓（`kAXWindowsAttribute`）と位置・大きさ（±4pt）で突き合わせ、アプリごとに `DispatchQueue.concurrentPerform` で並列に読む。前面アプリのフォーカス中の要素は必ず読む。
-  - **読まないもの**：パスワード管理アプリ（パスワード、キーチェーンアクセス、1Password、Bitwarden など）とシステム設定、`AXSecureTextField`、Kikitori 自身。この Mac では「パスワード」アプリの窓が開いていたので、必ず除外している。
+  - **読まないもの**：パスワード管理アプリ（パスワード、キーチェーンアクセス、1Password、Bitwarden など）とシステム設定、`AXSecureTextField`、Hanasu 自身。この Mac では「パスワード」アプリの窓が開いていたので、必ず除外している。
   - **上限**：全体で300ms、窓ごとに要素2500、アプリごとに15万文字、1つの親の子は150まで、木の深さは40まで（Outlook は欄の中に欄が延々と入れ子になっていて、深さの上限が無いと要素2500をすべて使い切って語0件だった）。停止時に読み取りが終わっていなければ最大150msだけ待ち、間に合わなければ照合しない。
   - **アプリ別の結果（`screenprobe?every=1`、2026-12-03 この Mac で）**：よく取れる — Teams（約1700要素・2万文字・213語）、Chrome（Web の中身も取れる。5窓・278語）、Claude デスクトップ（161語）、Outlook（深さの上限を入れた後 172語）、Finder（132語）、ターミナル（見えている範囲の本文、115語）、メモ（61語）、QuickTime（113語）。ほとんど取れない — PowerPoint（26語）・Excel（14語）・OneNote（10語）はリボンのボタンやサムネイルの文字だけで、スライド・セル・ページの本文は木に出てこない。Zoom（16〜19語）、リマインダー（17語）、App Store（10語）。窓が無くて調べられなかった — Word、Safari、Xcode、Ghostty、プレビュー。全19アプリを読むと約430ms・1081語、見えている3〜4アプリだと約180〜320ms・約370語。
   - **照合の速さ**：語が1000件あると最初の実装は1文565msかかった。読みを前もってバイト列にし、置き換えの重さを表にし、距離が「上限＋差」を超えた時点で打ち切るようにして 13ms になった（単体テストに1000語の速さと誤置換のテストを追加）。
@@ -180,7 +180,7 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
 - **画面の OCR（ScreenOCR、2026-12-03 試作）**：アクセシビリティで取れない文字（Office の本文、画像・画面共有の中の文字）を補うため、録音開始時に ScreenCaptureKit（`SCScreenshotManager.captureImage`）で全ディスプレイを並列に撮り、Vision（`RecognizeTextRequest`）で読む。端末内だけで処理し、画像も文字も保存しない（`app.log` には件数だけ）。パスワード管理アプリと KallioVoice 自身は `SCContentFilter` で撮る段階で除く。
   - **読み方**：英語のみ・accurate・`usesLanguageCorrection = false`（識別子が英単語に「直されない」ため）・確信度0.5以上の行だけ。描いた画像での比較：accurate 英語のみ 1画面 約255ms で10/10語、accurate 日本語＋英語 約800ms、fast は小さい文字を1行も読めなかった。
   - **使う語**：読み違いが混ざるので、OCR からはファイル名・識別子・3文字以上の略語だけ（ただの英単語は使わない）。アクセシビリティの語と重複を除いてまとめ、照合器を作り直す。停止時はアクセシビリティと OCR を合わせて最大150msだけ待ち、OCR が間に合わなければアクセシビリティの語だけで照合する（`app.log` に「OCR 間に合わず」）。
-  - **画面収録の許可**：メニューの「画面収録を許可する（画面の OCR）…」か `kikitori://requestscreen`。この Mac では許可が「拒否」として記録されていてダイアログが出ず（ScreenCaptureKit のエラー -3801、`CGRequestScreenCaptureAccess` は false を返すだけ）、ユーザーがシステム設定の「画面収録とシステムオーディオ録音」で手でオンにした（MDM では禁止されていなかった）。記録を消してダイアログを出し直すなら `tccutil reset ScreenCapture local.kallio.KallioVoice`。
+  - **画面収録の許可**：メニューの「画面収録を許可する（画面の OCR）…」か `hanasu://requestscreen`。この Mac では許可が「拒否」として記録されていてダイアログが出ず（ScreenCaptureKit のエラー -3801、`CGRequestScreenCaptureAccess` は false を返すだけ）、ユーザーがシステム設定の「画面収録とシステムオーディオ録音」で手でオンにした（MDM では禁止されていなかった）。記録を消してダイアログを出し直すなら `tccutil reset ScreenCapture local.kallio.KallioVoice`。
   - **結果（この Mac、3画面）**：OCR は1回 約420〜640ms（初回 約900ms）、約180行・33語、うちアクセシビリティに無い語 9〜12。録音中に並行して動くので、テスト音声（録音 2.4〜4.2秒）では毎回間に合い、停止→貼付は 63〜152ms（LLM なし）。テスト音声13件で誤置換 0件。直せた件数はその時の画面の中身で変わる（PostProcessor が見える範囲から外れると「ポストプロセッサー」は直らない。テキストファイルから語を拾えば直る）。
   - **まだ確かめていない**：PowerPoint・Excel などアクセシビリティで取れない窓を表示した状態で、OCR が本当に語を補えるか。0.5秒未満の短い録音では OCR は間に合わない。
   - **窓ごとの OCR の内訳（2026-12-03）**：`screenprobe` は、OCR で読んだ行を中心の下にあるいちばん手前の窓に割り当て、アプリごとに語を数える（件数だけ）。Chrome・Claude・Zoom が見えている状態で、英語のみは 131〜201行・29〜41語（アクセシビリティに無い語 7〜28、多くは Chrome の上）、日本語＋英語は 177〜265行・19〜21語（同 1〜9）で 916〜1078ms。日本語も読ませると行は増えるが英字語は減り、遅いので、英語のみのままにする。
@@ -203,7 +203,7 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
   | `dictation`（DictationTranscriber、句読点あり） | 23.2% | 23.2% | 359ms | — |
   - 同じ方式で2回流すと結果はまったく同じだった（決定的）。fastResults を外すと「お手数ですが」「見積もり」「アプリは」が正しくなり、遅延は約2倍になるが500msには十分収まるので、`speech` を既定にした。DictationTranscriber は文が抜けたりつながったりして（「次順子お願いしますつもりの金額…」）いちばん悪かった。
   - どの方式でも残る誤り：「共有フォルダに入れて」→「共有するので」、「問い合わせ」→「おせ」「お届せ」、「ログ」→「録」「旅行」、「昨日」→「部屋」、「調査中」→「チャース中」、「latency.jsonl」→「Ntc.js」。小声のためと思われる。
-  - 録音はユーザーの了解を得て残してある：`~/Library/Application Support/Kikitori/recordings/rec-20261203-161506.caf`（正解の15文は同じ場所の `rec-20261203-161506.truth.tsv`）。認識や照合を変えたら、`open -g "kikitori://testfile?path=<録音の絶対パス、空白は%20>&screen=<画面の語のファイル>"` で流し、`test.log` の raw=／out= を正解と比べる（同じ場所の `score.py` は、比較の結果をまとめたファイルから誤り率を出す調査用のスクリプト）。端末の外には出さない。
+  - 録音はユーザーの了解を得て残してある：`~/Library/Application Support/Hanasu/recordings/rec-20261203-161506.caf`（正解の15文は同じ場所の `rec-20261203-161506.truth.tsv`）。認識や照合を変えたら、`open -g "hanasu://testfile?path=<録音の絶対パス、空白は%20>&screen=<画面の語のファイル>"` で流し、`test.log` の raw=／out= を正解と比べる（同じ場所の `score.py` は、比較の結果をまとめたファイルから誤り率を出す調査用のスクリプト）。端末の外には出さない。
   - 合成音声（Kyoko など4声×12文）での比較は、本人の声に切り替えたため途中でやめた。
   - 気づいたこと：テスト音声を最後まで流すと毎回 `app.log` に「テストファイルの読み込みに失敗: nilError」と出ていた（ファイルの終わりで read を呼んでいた）。リファクタリングのときに直した。
 - **表示の速さ（2026-12-03）**：fastResults を外した（`speech`）ら、ユーザーが「ストリーミングが遅くなった」と言った。短文のテスト音声で、最初の文字が出るまでが `speechFast` 約1.05秒、`speech` 約2.9〜4.3秒（短い文では録音中に途中経過がほとんど出ない）だった。そこで `hybrid` を既定にした：速い認識と正確な認識を並べ、途中経過は「正確なほうが確定した時刻より後ろの、速いほうの結果」をつなぎ、確定して貼る文は正確なほうだけを使う（`attributeOptions: [.audioTimeRange]` で時刻を取る）。
@@ -226,7 +226,7 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
   - **速さ**：照合は約180文字で 0.8ms。抜き出しは初回 約270ms（辞書の問い合わせ。CLAUDE.md 全体〔約4万字〕を画面とした場合）、2回目から 4ms（結果を覚えておく）。英字語の照合を待たせないよう別のタスクで作り、間に合った区間から使う。`app.log` に「日本語の語 n件 表記置換 k件」（間に合わなければ「日本語の語 間に合わず」）。
   - **結果**：単体テスト（直す5件・直さない5件）合格。CLAUDE.md を画面として本人の録音の正解15文＋業務の文10文に当てて誤置換0件。テスト音声（Kyoko、画面に「西中地所」「株式会社ミライテック」「カリオボイス」）：「西中地署」→ 西中地所、「未来テック」→ ミライテック、「仮オボイス」→ カリオボイス。「渡辺」→「渡邊」は「渡辺」が辞書の語なので置き換えない。
 - **辞書に一般的な固有名詞を入れた（2026-12-05、ユーザーの要望）**：Claude Code、Claude、ChatGPT、Codex、Antigravity、Gemini、NotebookLM、Google Workspace、Typeless、Substack、Threads、Instagram、Notion、YouTube、Slack、GitHub、Gmail（よみがなは words、英字の言い間違い〔Claudeコード、Chat GPT、ChatGBT など〕は replace）。「Claud」→ Claude は replace が部分一致で「Claude」を「Claudee」にするので入れていない。「ズーム」→ Zoom は普通の語なので入れていない。語彙ヒントが3件から20件に増え、本人の90秒の録音の誤り率は 12.4% → 12.7%（1文字）、テスト音声 k12 の認識が少し変わった（DictationTranscriber を並べた影響かもしれず、切り分けていない）。
-- **Whisper large-v3-turbo との比較（2026-12-05、ユーザーが比較だけ例外として許可）**：`Tools/WhisperBench`（WhisperKit 0.18.0、モデル `openai_whisper-large-v3-v20240930_turbo` 約1.5GB を `~/Library/Application Support/Kikitori/whisper/` に保存。初回のダウンロードと準備に約9分）。`swift build -c release` → `.build/release/WhisperBench <音声>...`（`WHISPER_VAD=0` で VAD の分割を外す）。Whisper はファイル全体を停止後にまとめて処理する（ストリーミングしない）ので、その時間が停止→貼付に当たる。
+- **Whisper large-v3-turbo との比較（2026-12-05、ユーザーが比較だけ例外として許可）**：`Tools/WhisperBench`（WhisperKit 0.18.0、モデル `openai_whisper-large-v3-v20240930_turbo` 約1.5GB を `~/Library/Application Support/Hanasu/whisper/` に保存。初回のダウンロードと準備に約9分）。`swift build -c release` → `.build/release/WhisperBench <音声>...`（`WHISPER_VAD=0` で VAD の分割を外す）。Whisper はファイル全体を停止後にまとめて処理する（ストリーミングしない）ので、その時間が停止→貼付に当たる。
   | | Apple（hybrid、アプリ） | Whisper large-v3-turbo |
   |---|---|---|
   | 本人の90秒の録音（小声）誤り率 | **12.7%**（貼付文 10.6%） | 64.9%（VAD あり）／67.0%（VAD なし） |
@@ -279,7 +279,7 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
   - **返信元のメール**：録音開始時に、選んでいる文をアクセシビリティ（kAXSelectedTextAttribute）で読み、読めなければ Cmd+C で取ってクリップボードを元に戻す（SelectionReader.swift、最大300ms待つ）。何も選んでいなければ「なし」として要点だけで作る。パスワード欄では読まない。先頭 2500 文字だけ渡す。`app.log` には文字数と読み方だけ。
   - **作る**：話した要点（決まりごとで言い直しを直した後）と返信元のメールを `LLMRefiner.composeReply` に渡す。指示文は仕様の system に「日付・時刻・金額・数量・人名・社名は要点か返信元にあるものだけ」「署名を書かない」「返信元が無ければ要点だけで」を足した `emailPrompt`。Gemma 4 は `LlamaModel.generateLong`（そのときだけ大きい作業領域〔入力＋800トークン、最大8192〕を作って捨てる）、Apple は streamResponse。途中の文を HUD に流し（「返信文を作成中…（Escでやめる）」）、できたら全文を貼る。時間制限 10 秒、作れなければ要点をそのまま貼る。Esc でやめると何も貼らない。
   - **モデル**：録音開始時に .gguf を読み込み始め、停止時に読み込み中なら最大15秒待つ（Apple のモデルは返信の立場を取り違えた：見積もりの返信で「4日早めていただくことは可能でしょうか」と相手に頼む文にした。部長宛ての文はほとんど整えなかった）。件名の行と「[あなたの名前]」のような穴埋めの行は取り除く（`cleanEmail`。Apple が指示を守らないことがあった）。
-  - **テスト**：`open -g "kikitori://testfile?mode=email&path=<要点の音声>&reply=<返信元のメールのテキストファイル>"`。架空のメール2通（日程調整・納期の相談）とメールなし1件で確認。Gemma 4 の返信文は件名・署名なしで自然。気づいた点：Gemma 4 が「社内で検討いたしましたところ」のような、要点に無い経緯を足すことがある。
+  - **テスト**：`open -g "hanasu://testfile?mode=email&path=<要点の音声>&reply=<返信元のメールのテキストファイル>"`。架空のメール2通（日程調整・納期の相談）とメールなし1件で確認。Gemma 4 の返信文は件名・署名なしで自然。気づいた点：Gemma 4 が「社内で検討いたしましたところ」のような、要点に無い経緯を足すことがある。
   - 決まりごとの直しの語の区切りを「漢字・カタカナ・数字・英字が続く部分（＋さん・様などの敬称）」に変えた。「3日いや4日なら」で「4日なら早められます」までを B にして直せなかったため。B の後ろは句読点か助詞（です・なら・から…）、A の前は文の始め・句読点・ひらがなでなければ直さない（「困った」の「困」で切らない）。
   - 実際のメールアプリ（Outlook・Gmail など）で選んだ文が読めるかは、ユーザーの確認待ち。
 - **比較動画のテスト文で改善（2026-12-06、ユーザーが Typeless などの比較動画〔fussa AI ch〕のテスト文を読んだ録音 rec-20261206-013446.caf）**：正解は「来週の定例なんですけど、火曜の4時からでお願いします。場所は恵比寿のオフィスです。議題はClaude CodeとNotionの連携と、見積もりの交渉です。予算は12万8000円でお願いします。この機会に、新しいサービスの導入も山田さんに相談しておいてください。」（話すのは「えーと」「3時、あ、いや4時」「渋谷じゃなくて恵比寿」「10万、あ、12万8000円」を含む）。
@@ -324,7 +324,7 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
   - 認識の分は背景（Steam など）の揺れに埋もれて見分けられない（待機中より低かった）。ANE は認識中 平均 0.02 W とごく小さい。Gemma 4 の間は GPU 約 0.9 W・最大 20.6 W まで上がる。正確な差を見るには Steam などを止めて測り直す必要がある。
 - **Caps Lock でまた始まった（2026-12-08）**：署名を開発用証明書に替えたので入力監視の許可が外れていた（`IOHIDCheckAccess` が拒否 access=1。システム設定の一覧に残る KallioVoice は古い署名を指すので効かない）。許可が無いと Caps Lock と右Command を見分けられない。起動時に1回しか確かめていなかったので、許可が無い間は3秒ごとに確かめ、オンになったらその場で生の入力を開き直すようにした（`app.log` に「入力監視の許可を確認した」）。あわせて、設定画面の名乗り・署名の入力欄に、空のとき薄い字の例を出す。
 - **入力監視の許可とアプリのアイコン（2026-12-08）**：入力監視の一覧に新しい署名の KallioVoice が出てこなかった（古い「拒否」の記録が残り、IOHIDRequestAccess がダイアログを出さなかった）。ユーザーの了解を得て `tccutil reset ListenEvent local.kallio.KallioVoice` で記録を消し、起動し直すとダイアログが出て、許可後に「修飾キーの割り当てを見分ける」になった。アプリのアイコンを作った：角の丸い四角（藍色→青緑）に白い声の波形9本（`scripts/make-icon.swift` で描き、`scripts/make-icon.sh` で `Resources/AppIcon.icns` を作る。Info.plist の CFBundleIconFile = AppIcon、build-app.sh が同梱する）。
-- **設定画面を作り替えた（2026-12-08、ユーザーの要望で Shotter の設定画面のような形）**：左に色付きアイコンの項目一覧（一般・認識と仕上げ・モデル・メール返信・辞書・高度な設定）、下に「デフォルトに戻す」（確認あり、辞書は残す、保存を押すまで反映しない）。右に大きな見出し（アイコン＋名前）と、角の丸いまとまり（`Card`、行のあいだに区切り線）。ショートカットは枠の中にキーを記号で表示（「右⌘」「⇧ 右⌘」）し、枠を押すと記録が始まる。ウィンドウは 880×660、タイトルバーは透明。保存・キャンセルは右下。新しく出した設定：画面の OCR で補う（`screenOCR`）、.gguf を外すまでの時間（5分・10分・30分・外さない）。開発用に `kikitori://settings?pane=general|recognition|model|email|dictionary|advanced` で最初に開く項目を選べる。
+- **設定画面を作り替えた（2026-12-08、ユーザーの要望で Shotter の設定画面のような形）**：左に色付きアイコンの項目一覧（一般・認識と仕上げ・モデル・メール返信・辞書・高度な設定）、下に「デフォルトに戻す」（確認あり、辞書は残す、保存を押すまで反映しない）。右に大きな見出し（アイコン＋名前）と、角の丸いまとまり（`Card`、行のあいだに区切り線）。ショートカットは枠の中にキーを記号で表示（「右⌘」「⇧ 右⌘」）し、枠を押すと記録が始まる。ウィンドウは 880×660、タイトルバーは透明。保存・キャンセルは右下。新しく出した設定：画面の OCR で補う（`screenOCR`）、.gguf を外すまでの時間（5分・10分・30分・外さない）。開発用に `hanasu://settings?pane=general|recognition|model|email|dictionary|advanced` で最初に開く項目を選べる。
 - **録音中に Delete で1文字ずつ消す（2026-12-08、ユーザーの要望）**：録音中だけ Delete（kVK_Delete）を Carbon のホットキーで奪い、HUD に見えている最後の1文字を消す（改行も1文字）。消した後に話した文は続けて入る。認識の文は録音中（途中経過の書き直し）にも停止時（正確な認識・画面の語への置き換え）にも書き換わるので、文字の位置ではなく `DeleteTracker` で「消した印」を持ち、文が変わるたびに前の文と比べて（前後の一致＋間は最長共通部分列、対応しない区間は長さの比で）印を新しい文へ移す。例：「会議は散字から」で4回消して「3時からです」と言い直すと、正確な認識が「会議は3時から3時からです」に直しても、前の「3時から」を消して「会議は3時からです」になる（テスト音声 d2.aiff で確認）。消すのは言い直しの決まりごと・LLM の前。メール返信の要点にも効く。返信文を作っている間は奪わない。`app.log` には「Delete で消した N文字（貼る文で消えた M文字）」だけ。開発用に testfile に `del=秒:回数,…`（録音開始からその秒数で Delete をその回数押したことにする）。単体テストは Tests/DeleteTracker（test-phonetic.sh で6種目）。途中経過のうちに消すと、その後の書き直しでどの文字に当たるかは推測になる（話し終えて文が確定してから消すのが確実）。
 - **辞書に Copilot 系・ServiceNow 系の言葉を入れた（2026-12-08、ユーザーの要望）**：words に118語（Copilot・Copilot Studio・Copilot Chat・GitHub Copilot・Microsoft 365 まわり〔Teams・Outlook・SharePoint・OneDrive・Excel・PowerPoint・Power Automate・Power BI・Power Apps・Dataverse・Azure・Entra ID・Purview・Intune・VS Code など〕、ServiceNow まわり〔Now Assist・Now Platform・AI Agent Studio・AI Agent Orchestrator・AI Control Tower・Workflow Data Fabric・RaptorDB・Moveworks・Flow Designer・Integration Hub・App Engine・UI Builder・Service Portal・Employee Center・Virtual Agent・Performance Analytics・Service Graph Connector・Script Include・UI Policy・GlideRecord・MID Server・CMDB・CSDM・ITSM・ITOM・HRSD・CSM・SPM・SecOps・GRC など〕）、replace に混ざった形（Copilotスタジオ、マイクロソフト365、Nowアシスト、UIビルダー、MIDサーバー、エントラーID など）。ユーザーの dictionary.json と同梱の初期サンプル（Resources/dictionary.json）の両方に入れた（ユーザーの分は scratchpad に控えを取ってから追加）。
   - 普通の日本語として使うカタカナ語（インシデント、ナレッジ、ディスカバリー、ワード、ループ、エージェントモード、プロセスマイニング、ビジネスルール）と、地名のリリース名（Yokohama・Zurich など）は入れていない（普通の文を英字に変えてしまうため）。「マイクロソフト」→ Microsoft、「エクセル」→ Excel、「チームズ」→ Teams は入れた。
@@ -344,7 +344,7 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
   - チャット：Option＋右Command（`chatHotKey`、設定画面で変えられる。3つのショートカットが重なると保存できない）。`Mode.chat`。文を選ばず（`SelectionReader` を呼ばない）、通常モードと同じ流れ（言い直しの決まりごと・清書）で整えたあと、`ChatReplyCleaner` で先頭の呼びかけ（「田中さん、」「@tanaka 」。後ろが「、」・空白・改行のときだけ）・宛先（「〇〇さんへ」「〇〇さん宛て」。「〇〇さんへの」は残す）・挨拶（お疲れ様です・お世話になっております など）と、末尾の結び（よろしくお願いします・以上です など。文の頭から結びだけのとき）を外す。全部消えるなら元のまま。「〇〇さんに」は用件のこと（「山田さんに確認します」）があるので外さない。latency の llm に `chat-trim`。
   - LLM で書き直さない理由：Apple のモデル（今の設定）で試すと、やり取りを渡すとやり取りを書き写し、要点だけを渡して整えさせても、質問に答える（「申請は済んでいますか」→「申請は完了しています」）、要点に無い数を作る（「何人分残ってますか」→「10人分残っています」）、「山田さんに確認して」の「山田さんに」を消す、が8件中4件あった。`LLMRefiner.chatPrompt` と `SelectionReader.ReplyKind`（アプリで決める）は消した。
   - カーソル：チャットは選択を読まないので、入力欄にカーソルを置いたまま押すだけ（前は、やり取りを選んでから押し、録音中に入力欄をクリックし直す必要があった。`collapseSelectionToStart` もメールだけ）。
-  - テスト：`ChatReplyCleaner` の単体テスト（15件、test-phonetic.sh の7つ目）。`kikitori://testfile?mode=chat&path=…`（`kind=chat` は mode=chat と同じ）。`say -v Kyoko` の4文：「田中さん、お疲れ様です。画面の部分は今日の17時までに共有します。よろしくお願いします。」→「画面の部分は今日の17時までに共有します。」、「佐藤さんへ。了解です…」→「了解です。それで進めてください。」、「山田さんに確認してから折り返します。」はそのまま、「鈴木さん宛て。…済んでいますか？」→「アカウントの申請は済んでいますか？」。メール返信（epoints）は前と同じく宛名・挨拶・名乗り・結びがある。
+  - テスト：`ChatReplyCleaner` の単体テスト（15件、test-phonetic.sh の7つ目）。`hanasu://testfile?mode=chat&path=…`（`kind=chat` は mode=chat と同じ）。`say -v Kyoko` の4文：「田中さん、お疲れ様です。画面の部分は今日の17時までに共有します。よろしくお願いします。」→「画面の部分は今日の17時までに共有します。」、「佐藤さんへ。了解です…」→「了解です。それで進めてください。」、「山田さんに確認してから折り返します。」はそのまま、「鈴木さん宛て。…済んでいますか？」→「アカウントの申請は済んでいますか？」。メール返信（epoints）は前と同じく宛名・挨拶・名乗り・結びがある。
 - **返信元を画面の文字認識で読む（2026-12-09、ユーザーの要望「Gmail・Outlook(Web)・Slack・Teams・Discord に対応したい。うまく文脈を読み取ってる感じがしない。画像認識とかでやったらどう？」。どれも Chrome の Web 版）**
   - 前は、メール返信の返信元は選んだ文だけ（Chrome ではアクセシビリティで読めず Cmd+C 頼み。実際の使用で「元の文 なし」が多かった）、チャットは返信元なし。
   - 返信（メール・チャット）の録音を始めたら、前面のアプリのいちばん手前の窓（CGWindowList の順、層0、幅300以上）だけを ScreenCaptureKit で撮り（`SCContentFilter(desktopIndependentWindow:)`、HUD は写らない）、Vision で日本語＋英語・accurate で読む（`ScreenOCR.readFrontWindow`）。メールで文を選んでいればそちらを優先、チャットはいつも画面。ScreenTerms.excludedBundleIDs のアプリは撮らない。画像も文字も保存せず、`app.log` には「画面の返信元 N行 M文字 ms」だけ。
@@ -359,10 +359,10 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
   - 下書き：できた返信文はすぐ貼らず、HUD に出して（`.review`、頭から見せる）Enter で貼る・Esc でやめる（`review` / `finishReview`、その間だけ Enter・Esc を奪う）。作れなかったときは橙色で理由（時間切れ・モデルで作れなかった）と「話した要点をそのまま貼ります」。返信元が選んだ文なら「返信を書く欄をクリックしてから Enter」と出す。貼る直前に、返信元の文をまだ選んだまま（アクセシビリティで読めて同じ文、または読めないアプリ）なら、前と同じく選択を解除して先頭に入れ、後ろに空行を入れる。メール返信で貼った文はクリップボードに残す（返信欄の外で Enter を押して貼れなかったとき ⌘V で貼れるように）。latency の paste はメール返信では下書きを出した時刻（読む時間を含めない）。
   - チャット：返信元を読まず、モデルも読み込まない。通常と同じく整えて `ChatReplyCleaner.clean` で呼びかけ・挨拶・結びを外すだけ（画面のやり取りから返信を作る `chatPrompt`・`ChatReplyCleaner.accepts` は消した）。画面の言葉で表記をそろえる（ScreenTerms）は今までどおり。
   - 消したもの：`ScreenContext`（とその単体テスト）、`ScreenOCR.readFrontWindow`・`readContext`、testfile の `window=`。返信に画面収録の許可は要らなくなった（画面の OCR で語を補う `screenOCR` だけが使う）。
-  - テスト：単体テスト7種合格。テスト音声（`say -v Kyoko`）で、架空の日程調整メールを返信元に「山本さんに。11日の10時でお願いします。資料は前日までに送ります。」→「山本様／いつもお世話になっております。／ご提示いただいた日程のうち、12月11日（水）10時よりお願いしたく存じます。…」（Gemma 4、最初の文字 0.53〜0.65秒、生成 1.8〜1.9秒）、返信元なしで「山本様／お世話になっております。／11日の10時にお願いいたします。…」（停止→下書き 1.2秒）、チャット「田中さん、お疲れ様です。…よろしくお願いします。」→「画面の部分は今日の17時までに共有します。」（停止→貼付 131ms）。開発用に testfile に `review=1`（テスト音声でも下書きを出して待つ）と `kikitori://review?ok=1|0`（答える）を足し、HUD の録音中（返信元あり・なし）・下書きの表示と、Esc でやめると何も貼らない・Enter で貼ることを確かめた。実際の Gmail・Outlook で、選んで押す → 返信欄をクリック → Enter の流れはユーザーの確認待ち。
+  - テスト：単体テスト7種合格。テスト音声（`say -v Kyoko`）で、架空の日程調整メールを返信元に「山本さんに。11日の10時でお願いします。資料は前日までに送ります。」→「山本様／いつもお世話になっております。／ご提示いただいた日程のうち、12月11日（水）10時よりお願いしたく存じます。…」（Gemma 4、最初の文字 0.53〜0.65秒、生成 1.8〜1.9秒）、返信元なしで「山本様／お世話になっております。／11日の10時にお願いいたします。…」（停止→下書き 1.2秒）、チャット「田中さん、お疲れ様です。…よろしくお願いします。」→「画面の部分は今日の17時までに共有します。」（停止→貼付 131ms）。開発用に testfile に `review=1`（テスト音声でも下書きを出して待つ）と `hanasu://review?ok=1|0`（答える）を足し、HUD の録音中（返信元あり・なし）・下書きの表示と、Esc でやめると何も貼らない・Enter で貼ることを確かめた。実際の Gmail・Outlook で、選んで押す → 返信欄をクリック → Enter の流れはユーザーの確認待ち。
 - **貼れなかった文を履歴から貼り直す（2026-12-15、Issue #3「フォーカスが入ってない状態で音声入力を始めてしまうので履歴を呼びだせるように」）**：入力欄にカーソルが無いまま話すと ⌘V が空振りし、0.4秒後にクリップボードも元に戻るので、話した文がどこにも残らなかった（残るのはデバッグモードの debug.log だけ）。
   - `InputHistory`（Foundation だけ）：貼った文（通常・チャット・メール返信。パスワード欄なので貼らなかった文も）を新しい順に20件。同じ文は先頭に移す。**アプリのメモリの中だけ**に持ち、ファイルにもログにも書かない（終了すると消える。ユーザーの決定）。`app.log` には「履歴の n番目を貼った（m文字、k件中）」だけ。テスト音声で流した文も入る（確かめるため）。
-  - 呼び出し方（`AppDelegate+History.swift`）：メニューバーの「最近の入力」（時刻と先頭30文字。選ぶと 80ms 待ってメニューが閉じてから、カーソルの位置に貼る。クリップボードは元に戻さない。録音中・確定中は選べない。「履歴を消す」）。ショートカット「直前の入力を貼り直す」（`pasteLastHotKey`、既定は nil＝なし。設定画面の一般 › ショートカットで記録し、× で外す。ほかの3つと同じなら保存できない）。`kikitori://history?paste=1&n=1`（paste を付けなければクリップボードに入れるだけ）。パスワード欄には貼らずクリップボードに入れる。
+  - 呼び出し方（`AppDelegate+History.swift`）：メニューバーの「最近の入力」（時刻と先頭30文字。選ぶと 80ms 待ってメニューが閉じてから、カーソルの位置に貼る。クリップボードは元に戻さない。録音中・確定中は選べない。「履歴を消す」）。ショートカット「直前の入力を貼り直す」（`pasteLastHotKey`、既定は nil＝なし。設定画面の一般 › ショートカットで記録し、× で外す。ほかの3つと同じなら保存できない）。`hanasu://history?paste=1&n=1`（paste を付けなければクリップボードに入れるだけ）。パスワード欄には貼らずクリップボードに入れる。
   - 貼る直前に入力欄の外かを見て ⌘V を送らない案は、Chrome・Electron で入力欄を見分けられず、誤って貼らないと今より悪くなるので入れていない（後回し）。
   - テスト：単体テスト `Tests/InputHistory`（11件、test-phonetic.sh の8つ目）。テスト音声2本を流して履歴に2件、`history?n=2`・`history` でクリップボードに入る文の文字数が古い順・新しい順に合い、同じ文をもう一度流すと先頭に移る、無い番号は app.log に「履歴に 5番目が無い（2件）」。実際の入力欄に貼る・メニューから選ぶ・ショートカット・設定画面の欄は、ユーザーの確認待ち（テスト音声は ⌘V を送らないため）。
 - **起動ショートカットを右Command の2回連続にし、設定でも連続押しを記録できるようにする（2026-12-16、Issue #5）**：右Command 1回だと誤って始まることが多いため、`normalHotKey` の既定を右Command 2回連続（`count: 2`、表示は「右⌘ ×2」）に変えた。
@@ -372,5 +372,11 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
 - **アプリ名を Kikitori に変える（2026-12-19、Issue #7）**：表示名・実行ファイル・`build/Kikitori.app`・ソースのフォルダ（`Kikitori/`、`Sources/Kikitori/`）・entitlements の名前を変えた。ユーザーの決定で bundle ID も `local.kikitori.Kikitori` に変えたので、macOS からは別のアプリに見え、マイク・アクセシビリティ・画面収録・入力監視の許可とログイン項目は1回やり直しになる（ログイン項目は設定どおり起動時に新しいアプリで登録し直す。古い「KallioVoice」の項目はシステム設定で外す）。
   - データのフォルダ：`~/Library/Application Support/Kikitori/`。`Settings.directory` を初めて読むときに、旧名の `KallioVoice/` があって `Kikitori/` が無ければフォルダごと名前を変える（同じボリューム内なので Models/ の .gguf が大きくてもすぐ終わる）。両方あるときは何もしない。結果は app.log に1行（AppLog は directory を読むので、ここだけ直接書く）。**古いアプリを終了してから新しいアプリを起動すること**（動いたままだと古いアプリが空の KallioVoice/ を作り直す）。
   - URL スキーム：`kikitori://` を正式にし、ユーザーの決定で旧名の `kalliovoice://` も同じように受け付ける（`AppDelegate.urlSchemes`）。BetterTouchTool などの呼び出しは後で `kikitori://` に直せばよい。古い KallioVoice.app が残っていると `kalliovoice://` がそちらに行くことがある。
-  - 変えていないもの：GitHub のリポジトリ名（ippei-nishinaka/KallioVoice）と、外側のフォルダ名 `261205_KallioVoice`。テストの入力文に出てくる「KallioVoice」「Kallio」（照合のテスト用の語で、アプリ名ではない）。
+  - 変えていないもの：テストの入力文に出てくる「KallioVoice」「Kallio」（照合のテスト用の語で、アプリ名ではない）。
+  - あとから変えたもの（2026-12-19、ユーザーの指示で一式そろえる）：GitHub のリポジトリ名を `ippei-nishinaka/Kikitori` に（古い URL は GitHub が転送する）、外側のフォルダを `~/Desktop/claude/261205_Kikitori` に。もう一つのクローン `~/antigravity/KallioVoice` は remote の URL だけ直した。
   - テスト：単体テスト9種合格。ビルド・署名（Team ID 68W89RTKH8、bundle ID local.kikitori.Kikitori、URL スキーム2つ）を確認。フォルダの移行は一時フォルダで、移す・両方あれば触らない、の2通りを確かめた。
+
+- **アプリ名を Hanasu に変える（2026-12-20、Issue #7 の続き）**：Kikitori にした直後に、ユーザーが使っている別のアプリ「Kiroku」と一瞬同じに見えるため、K で始まらない名前に変えた。Kiroku（記録）とそろえて動詞にし、ユーザーが「Hanasu（話す）」を選んだ。
+  - 前回と同じく一式変えた：表示名・実行ファイル・`build/Hanasu.app`・ソースのフォルダ（`Hanasu/`、`Sources/Hanasu/`）・entitlements・bundle ID（`local.hanasu.Hanasu`。許可4つとログイン項目はまた1回やり直し）・GitHub のリポジトリ名（`ippei-nishinaka/Hanasu`）・外側のフォルダ（`~/Desktop/claude/261205_Hanasu`）。
+  - データのフォルダ：`~/Library/Application Support/Hanasu/`。旧名は新しい順（`Kikitori`、`KallioVoice`）に探し、最初に見つかったものをフォルダごと移す（`Settings.legacyNames`）。
+  - URL スキーム：`hanasu://` を正式にし、旧名の `kikitori://`・`kalliovoice://` も受け付ける。
