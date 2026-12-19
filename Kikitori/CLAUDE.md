@@ -144,7 +144,7 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
 ## 開発メモ（これまでに決めたこと・わかったこと）
 - **ビルド**：`./scripts/build-app.sh` → `open build/Kikitori.app`。署名は「Shotter Dev」ID を使う。同じIDで署名するので、再ビルドしても TCC の許可が残る。
   - **自宅の Mac（2026-12-05〜）**：Xcode が無く Command Line Tools 27 だけ。その macOS 27 SDK では SwiftUI の `@State` がマクロになっていて、プラグイン（SwiftUIMacros）が Command Line Tools に入っていないためビルドできない。build-app.sh が自動で 26 系の SDK（今は 26.5）を使う（下の「.gguf のモデル」の「ビルド」）。26.5 SDK には `GenerationOptions(samplingMode:)` が無いので `sampling:` にした（27 SDK でも古い書き方として通る）。
-  - 自宅の Mac：MacBook Air M5・24GB・macOS 26.6.2、マイクは「MacBook Airのマイク」（会社と同じ名前）、外部ディスプレイなし、Apple Intelligence はオン。フォルダは `~/Desktop/claude/261205_KallioVoice/KallioVoice`（旧名 LocalVoice から改名）。
+  - 自宅の Mac：MacBook Air M5・24GB・macOS 26.6.2、マイクは「MacBook Airのマイク」（会社と同じ名前）、外部ディスプレイなし、Apple Intelligence はオン。フォルダは `~/Desktop/claude/261205_Kikitori/Kikitori`（旧名 LocalVoice から改名）。
 - **テスト音声**：`TestAudio/` の13本を `open -g "kikitori://testfile?path=<絶対パス>/TestAudio/k11.aiff&screen=<絶対パス>/TestAudio/screen.txt"` で流す。結果の本文は `test.log`、遅延は `latency.jsonl`。
 - **テストでスピーカーから音を出さない**（オフィスで作業しているため）。`say -v Kyoko -o file.aiff "…"` で音声をファイルに書き出し、`open -g "kikitori://testfile?path=/abs/file.aiff"` で流す。このモードでは Cmd+V を送らない（使用中のアプリに文字を入れないため）。
 - **URL スキーム**：`kikitori://toggle | start | stop | cancel`（`?mode=email`）。BetterTouchTool から呼べる。開発用に `kikitori://setasr?v=speech|speechFast|dictation`（認識の方式を一時的に切り替える。settings.json には書かない）、`kikitori://recordtests?on=1|0`（オンのあいだマイクの録音を `recordings/rec-日時.caf` に残す。本人の声でテスト音声を作るため。メニューに「● 録音を音声ファイルに残しています」と出る）、`kikitori://screenprobe`（今見えている窓をアプリごとに何件読めたかを `app.log` に書く。`?every=1` で起動中の全アプリ）、`kikitori://settings`（設定画面を開く）がある。
@@ -372,5 +372,6 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
 - **アプリ名を Kikitori に変える（2026-12-19、Issue #7）**：表示名・実行ファイル・`build/Kikitori.app`・ソースのフォルダ（`Kikitori/`、`Sources/Kikitori/`）・entitlements の名前を変えた。ユーザーの決定で bundle ID も `local.kikitori.Kikitori` に変えたので、macOS からは別のアプリに見え、マイク・アクセシビリティ・画面収録・入力監視の許可とログイン項目は1回やり直しになる（ログイン項目は設定どおり起動時に新しいアプリで登録し直す。古い「KallioVoice」の項目はシステム設定で外す）。
   - データのフォルダ：`~/Library/Application Support/Kikitori/`。`Settings.directory` を初めて読むときに、旧名の `KallioVoice/` があって `Kikitori/` が無ければフォルダごと名前を変える（同じボリューム内なので Models/ の .gguf が大きくてもすぐ終わる）。両方あるときは何もしない。結果は app.log に1行（AppLog は directory を読むので、ここだけ直接書く）。**古いアプリを終了してから新しいアプリを起動すること**（動いたままだと古いアプリが空の KallioVoice/ を作り直す）。
   - URL スキーム：`kikitori://` を正式にし、ユーザーの決定で旧名の `kalliovoice://` も同じように受け付ける（`AppDelegate.urlSchemes`）。BetterTouchTool などの呼び出しは後で `kikitori://` に直せばよい。古い KallioVoice.app が残っていると `kalliovoice://` がそちらに行くことがある。
-  - 変えていないもの：GitHub のリポジトリ名（ippei-nishinaka/KallioVoice）と、外側のフォルダ名 `261205_KallioVoice`。テストの入力文に出てくる「KallioVoice」「Kallio」（照合のテスト用の語で、アプリ名ではない）。
+  - 変えていないもの：テストの入力文に出てくる「KallioVoice」「Kallio」（照合のテスト用の語で、アプリ名ではない）。
+  - あとから変えたもの（2026-12-19、ユーザーの指示で一式そろえる）：GitHub のリポジトリ名を `ippei-nishinaka/Kikitori` に（古い URL は GitHub が転送する）、外側のフォルダを `~/Desktop/claude/261205_Kikitori` に。もう一つのクローン `~/antigravity/KallioVoice` は remote の URL だけ直した。
   - テスト：単体テスト9種合格。ビルド・署名（Team ID 68W89RTKH8、bundle ID local.kikitori.Kikitori、URL スキーム2つ）を確認。フォルダの移行は一時フォルダで、移す・両方あれば触らない、の2通りを確かめた。

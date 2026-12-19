@@ -1,4 +1,4 @@
-# KallioVoice 引き継ぎ（2026-12-03、会社の Mac → 自宅の Mac）
+# Kikitori（旧 KallioVoice）引き継ぎ（2026-12-03、会社の Mac → 自宅の Mac）
 
 > 2026-12-19 にアプリ名を Kikitori に変えた（Issue #7）。以下の `KallioVoice/` は今の `Kikitori/`、`~/Library/Application Support/KallioVoice/` は `~/Library/Application Support/Kikitori/`（旧名のフォルダは初回起動時に自動で移す）、`build/KallioVoice.app` は `build/Kikitori.app` と読み替える。この文書は当時の記録として残す。
 
