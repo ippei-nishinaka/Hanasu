@@ -379,4 +379,7 @@ Tools/WhisperBench/             # Whisper（WhisperKit）と比べるための�
 - **アプリ名を Hanasu に変える（2026-12-20、Issue #7 の続き）**：Kikitori にした直後に、ユーザーが使っている別のアプリ「Kiroku」と一瞬同じに見えるため、K で始まらない名前に変えた。Kiroku（記録）とそろえて動詞にし、ユーザーが「Hanasu（話す）」を選んだ。
   - 前回と同じく一式変えた：表示名・実行ファイル・`build/Hanasu.app`・ソースのフォルダ（`Hanasu/`、`Sources/Hanasu/`）・entitlements・bundle ID（`local.hanasu.Hanasu`。許可4つとログイン項目はまた1回やり直し）・GitHub のリポジトリ名（`ippei-nishinaka/Hanasu`）・外側のフォルダ（`~/Desktop/claude/261205_Hanasu`）。
   - データのフォルダ：`~/Library/Application Support/Hanasu/`。旧名は新しい順（`Kikitori`、`KallioVoice`）に探し、最初に見つかったものをフォルダごと移す（`Settings.legacyNames`）。
-  - URL スキーム：`hanasu://` を正式にし、旧名の `kikitori://`・`kalliovoice://` も受け付ける。
+  - URL スキーム：`hanasu://` を正式にし、旧名の `kikitori://`・`kalliovoice://` も受け付ける。- **辞書に Git 系・ITIL 系の言葉を入れた（2026-12-20、Issue #9・#10）**：同梱の初期サンプルとユーザーの dictionary.json の両方に入れた（ユーザーの分は scratchpad に控えを取ってから追加）。
+  - Git 系：git のコマンド（git commit・git rebase・git stash・git worktree など。「ぎっと〜」と「きっと〜」の両方の読み）、Git・GitHub Actions・GitHub Desktop・GitLab・Bitbucket・Sourcetree・GitKraken・.gitignore、英字の言い間違い（Git Lab、GitPush、Github actions など）、「異臭番号」→ Issue番号。「きっと」だけの読みは入れていない（普通の語のため）。
+  - ITIL 系：ユーザーの決定で、インシデント管理・問題管理・変更管理のように日本語で書く言葉は入れず、略語と固有名詞だけ英字にする（ITIL 4・ITIL Foundation・PeopleCert・AXELOS・KEDB・CAB・ECAB・RFC・OLA・XLA・MTTR・MTBF・MTRS・RCA・KPI・CSF・CSI・SVS・SLM・CMS・DML・PIR・BIA・BRM・SIAM・RACI）。「あいてる」→ ITIL は「空いてる」と重なるので入れていない。
+  - 確認：置き換えの順（長い順に部分一致）をまねて例文で試し、「きっと大丈夫」「インシデント管理」「あいてる時間」が変わらないことを見た。音声での確認はしていない。
