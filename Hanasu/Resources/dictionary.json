@@ -13,6 +13,8 @@
     "AIコントロールタワー": "AI Control Tower",
     "AntiGravity": "Antigravity",
     "AzureOpenAI": "Azure OpenAI",
+    "Bit Bucket": "Bitbucket",
+    "BitBucket": "Bitbucket",
     "CMDビー": "CMDB",
     "CMディービー": "CMDB",
     "CMデービー": "CMDB",
@@ -33,9 +35,57 @@
     "Copirot": "Copilot",
     "Dynamics365": "Dynamics 365",
     "EntraID": "Entra ID",
+    "Git Bisect": "git bisect",
+    "Git Blame": "git blame",
+    "Git Branch": "git branch",
+    "Git Checkout": "git checkout",
+    "Git Cherry Pick": "git cherry-pick",
+    "Git Cherry-pick": "git cherry-pick",
+    "Git Clone": "git clone",
+    "Git Commit": "git commit",
+    "Git Diff": "git diff",
+    "Git Fetch": "git fetch",
+    "Git Lab": "GitLab",
+    "Git Labo": "GitLab",
+    "Git Merge": "git merge",
+    "Git Push": "git push",
+    "Git Rebase": "git rebase",
+    "Git Reflog": "git reflog",
+    "Git Reset": "git reset",
+    "Git Restore": "git restore",
+    "Git Stash": "git stash",
+    "Git Status": "git status",
+    "Git Switch": "git switch",
+    "Git Worktree": "git worktree",
+    "GitBisect": "git bisect",
+    "GitBlame": "git blame",
+    "GitBranch": "git branch",
+    "GitCheckout": "git checkout",
+    "GitClone": "git clone",
+    "GitCommit": "git commit",
+    "GitDiff": "git diff",
+    "GitFetch": "git fetch",
+    "GitHub actions": "GitHub Actions",
+    "GitHubアクションズ": "GitHub Actions",
+    "GitHubイシュー": "GitHub Issue",
     "GitHubコパイロット": "GitHub Copilot",
+    "GitMerge": "git merge",
+    "GitPush": "git push",
+    "GitRebase": "git rebase",
+    "GitReflog": "git reflog",
+    "GitReset": "git reset",
+    "GitRestore": "git restore",
+    "GitStash": "git stash",
+    "GitStatus": "git status",
+    "GitSwitch": "git switch",
+    "GitWorktree": "git worktree",
     "Github": "GitHub",
+    "Github Actions": "GitHub Actions",
     "Github Copilot": "GitHub Copilot",
+    "Github actions": "GitHub Actions",
+    "Gitlab": "GitLab",
+    "Gitイグノア": ".gitignore",
+    "Gitラボ": "GitLab",
     "Glide Ajax": "GlideAjax",
     "Glide Record": "GlideRecord",
     "Google workspace": "Google Workspace",
@@ -67,6 +117,8 @@
     "Service now": "ServiceNow",
     "Servicenow": "ServiceNow",
     "Sharepoint": "SharePoint",
+    "Source Tree": "Sourcetree",
+    "SourceTree": "Sourcetree",
     "UIアクション": "UI Action",
     "UIビルダー": "UI Builder",
     "UIポリシー": "UI Policy",
@@ -88,7 +140,9 @@
     "プログラムアーキテクト": "Program Architect",
     "マイクロソフト365": "Microsoft 365",
     "マイクロソフト365コパイロット": "Microsoft 365 Copilot",
-    "ラプターDB": "RaptorDB"
+    "ラプターDB": "RaptorDB",
+    "異臭を立て": "Issueを立て",
+    "異臭番号": "Issue番号"
   },
   "words": [
     {
@@ -178,6 +232,10 @@
     {
       "reading": "いあーす",
       "word": "IaaS"
+    },
+    {
+      "reading": "いしゅー",
+      "word": "Issue"
     },
     {
       "reading": "いんすたぐらむ",
@@ -288,12 +346,124 @@
       "word": "Customer Service Management"
     },
     {
+      "reading": "きっといぐのあ",
+      "word": ".gitignore"
+    },
+    {
+      "reading": "きっとすたっしゅ",
+      "word": "git stash"
+    },
+    {
+      "reading": "きっとちぇりーぴっく",
+      "word": "git cherry-pick"
+    },
+    {
+      "reading": "きっとでぃふ",
+      "word": "git diff"
+    },
+    {
+      "reading": "きっとばいせくと",
+      "word": "git bisect"
+    },
+    {
+      "reading": "きっとふぇっち",
+      "word": "git fetch"
+    },
+    {
+      "reading": "きっとぶれーむ",
+      "word": "git blame"
+    },
+    {
+      "reading": "きっとりふろぐ",
+      "word": "git reflog"
+    },
+    {
+      "reading": "きっとりべーす",
+      "word": "git rebase"
+    },
+    {
+      "reading": "きっとわーくつりー",
+      "word": "git worktree"
+    },
+    {
+      "reading": "ぎっと",
+      "word": "Git"
+    },
+    {
+      "reading": "ぎっといぐのあ",
+      "word": ".gitignore"
+    },
+    {
+      "reading": "ぎっとくらーけん",
+      "word": "GitKraken"
+    },
+    {
+      "reading": "ぎっとすたっしゅ",
+      "word": "git stash"
+    },
+    {
+      "reading": "ぎっとちぇりーぴっく",
+      "word": "git cherry-pick"
+    },
+    {
+      "reading": "ぎっとでぃふ",
+      "word": "git diff"
+    },
+    {
       "reading": "ぎっとはぶ",
       "word": "GitHub"
     },
     {
+      "reading": "ぎっとはぶあくしょんず",
+      "word": "GitHub Actions"
+    },
+    {
       "reading": "ぎっとはぶこぱいろっと",
       "word": "GitHub Copilot"
+    },
+    {
+      "reading": "ぎっとはぶですくとっぷ",
+      "word": "GitHub Desktop"
+    },
+    {
+      "reading": "ぎっとはぶふろー",
+      "word": "GitHub Flow"
+    },
+    {
+      "reading": "ぎっとはぶぺーじず",
+      "word": "GitHub Pages"
+    },
+    {
+      "reading": "ぎっとばいせくと",
+      "word": "git bisect"
+    },
+    {
+      "reading": "ぎっとふぇっち",
+      "word": "git fetch"
+    },
+    {
+      "reading": "ぎっとふろー",
+      "word": "git-flow"
+    },
+    {
+      "reading": "ぎっとぶれーむ",
+      "word": "git blame"
+    },
+    {
+      "reading": "ぎっとらぼ",
+      "word": "GitLab"
+    },
+    {
+      "reading": "ぎっとりふろぐ",
+      "word": "git reflog"
+    },
+    {
+      "reading": "ぎっとりべーす",
+      "word": "git rebase"
+    },
+    {
+      "reading": "ぎっとわーくつりー",
+      "word": "git worktree"
     },
     {
       "reading": "くらいあんとすくりぷと",
@@ -488,6 +658,10 @@
       "word": "Semantic Kernel"
     },
     {
+      "reading": "そーすつりー",
+      "word": "Sourcetree"
+    },
+    {
       "reading": "たいぷれす",
       "word": "Typeless"
     },
@@ -614,6 +788,10 @@
     {
       "reading": "びじゅあるすたじおこーど",
       "word": "Visual Studio Code"
+    },
+    {
+      "reading": "びっとばけっと",
+      "word": "Bitbucket"
     },
     {
       "reading": "びばいんさいつ",
